@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=SAEBYEOK Pure-CPU 10 Hz AI Gate Heartbeat Daemon (Apache-2.0, E-Core Isolated)
+After=chrony.service network-online.target
+Wants=chrony.service
+StartLimitIntervalSec=60s
+StartLimitBurst=20
+
+[Service]
+Type=notify
+User=saebyeok-ai-gate
+Group=saebyeok-ai-gate
+WorkingDirectory=/opt/saebyeok/adapters/saebyeok-ai-gate
+
+# E-Core dedicated isolation & anti-starvation scheduling
+CPUAffinity=16 17
+Nice=-10
+OOMScoreAdjust=-900
+MemorySwapMax=0
+MemoryHigh=64M
+MemoryMax=128M
+LimitMEMLOCK=infinity
+
+# Loopback-only network confinement
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+
+# Station ROS 2 domain configuration (LOCALHOST only)
+Environment=PYTHONUNBUFFERED=1
+Environment=ROS_DOMAIN_ID=0
+Environment=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+Environment=ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+
+# Hard < 10.0 ms chrony clock synchronization pre-start gate
+ExecStartPre=/usr/bin/python3 /opt/saebyeok/adapters/saebyeok-ai-gate/check_chrony_gate.py --max-bound-ms 10.0
+ExecStart=/usr/bin/python3 -m saebyeok_ai_gate.heartbeat_daemon --transport ros2 --hz 10.0 --topic /saebyeok/ai_gate/heartbeat --chrony-interval-s 60.0 --max-clock-bound-ms 10.0
+
+TimeoutStartSec=15s
+TimeoutStopSec=3s
+WatchdogSec=3s
+KillMode=mixed
+Restart=always
+RestartSec=200ms
+RestartPreventExitStatus=76 78
+
+# Systemd sandboxing
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/saebyeok/adapters/saebyeok-ai-gate
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

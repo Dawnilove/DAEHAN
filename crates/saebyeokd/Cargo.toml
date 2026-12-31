@@ -1,0 +1,20 @@
+[package]
+name = "saebyeokd"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+desktop-motor = ["saebyeok-gate/desktop-motor"]
+
+[dependencies]
+saebyeok-contract = { path = "../saebyeok-contract" }
+saebyeok-core = { path = "../saebyeok-core" }
+saebyeok-slab = { path = "../saebyeok-slab" }
+saebyeok-cortex-gpu = { path = "../saebyeok-cortex-gpu" }
+saebyeok-gate = { path = "../saebyeok-gate" }
+
+[lints]
+workspace = true

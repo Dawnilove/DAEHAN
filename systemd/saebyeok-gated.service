@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Required Notice: Copyright (c) 2026 BlackBuddle (https://github.com/BlackBuddle/DAEHAN)
+[Unit]
+Description=SAEBYEOK Ring-3 Privileged Spinal Motor & WAL Rollback Gate (saebyeok-gated, E-Core Isolated)
+After=network-online.target
+Wants=network-online.target
+StartLimitBurst=5
+StartLimitIntervalSec=60
+
+[Service]
+Type=notify
+User=saebyeok-gated
+Group=saebyeok-ipc
+WorkingDirectory=/var/lib/saebyeok/gate
+Environment="SAEBYEOK_SANDBOX_ROOT=/var/lib/saebyeok/sandbox"
+Environment="SAEBYEOK_STATE_ROOT=/var/lib/saebyeok/gate"
+Environment="SAEBYEOK_GATE_HMAC_KEY=/etc/saebyeok/auth/gate_hmac.key"
+EnvironmentFile=-/etc/saebyeok/saebyeok-gated.env
+
+# Control-plane E-Core isolation & rollback-survival OOM protection (-200)
+CPUAffinity=16-23
+OOMScoreAdjust=-200
+MemorySwapMax=0
+TimeoutStartSec=30s
+TimeoutStopSec=15s
+WatchdogSec=15s
+LimitNOFILE=65536
+LimitMEMLOCK=infinity
+
+RuntimeDirectory=saebyeok-gate
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=restart
+StateDirectory=saebyeok/gate saebyeok/sandbox
+StateDirectoryMode=0700
+ConfigurationDirectory=saebyeok
+ConfigurationDirectoryMode=0755
+
+ExecStart=/opt/saebyeok/bin/saebyeok-gated --serve --sandbox-root ${SAEBYEOK_SANDBOX_ROOT} --state-root ${SAEBYEOK_STATE_ROOT} --agent-sock %t/saebyeok-gate/agent.sock --approve-sock %t/saebyeok-gate/approve.sock --hmac-key-file ${SAEBYEOK_GATE_HMAC_KEY} --runtime-dir %t/saebyeok-gate
+ExecStartPost=/usr/bin/chmod 0750 %t/saebyeok-gate
+ExecStartPost=/usr/bin/chmod 0660 %t/saebyeok-gate/agent.sock
+ExecStartPost=/usr/bin/chmod 0600 %t/saebyeok-gate/approve.sock
+
+Restart=on-failure
+RestartSec=2s
+
+# Loopback-only kernel network confinement & systemd sandboxing
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/saebyeok /etc/saebyeok
+ReadWritePaths=/var/lib/saebyeok/gate /var/lib/saebyeok/sandbox
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saebyeok-ai-gate"
+version = "0.1.0"
+description = "Pure-CPU 10 Hz AI gate heartbeat daemon and chrony clock guard (Apache-2.0, zero GPU dependencies)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [
+    { name = "SAEBYEOK Contributors" },
+]
+dependencies = []
+
+[project.scripts]
+saebyeok-ai-gate = "saebyeok_ai_gate.heartbeat_daemon:main"
+saebyeok-check-chrony-gate = "saebyeok_ai_gate.clock_guard:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["saebyeok_ai_gate*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

@@ -1,0 +1,17 @@
+[package]
+name = "saebyeok-gate"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+desktop-motor = ["saebyeok-contract/desktop-motor"]
+
+[dependencies]
+saebyeok-contract = { path = "../saebyeok-contract" }
+saebyeok-core = { path = "../saebyeok-core" }
+
+[lints]
+workspace = true

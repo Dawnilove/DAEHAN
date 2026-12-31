@@ -235,7 +235,7 @@ static bool verify_volatile_tmpfs_path(const char *path) {
         return false;
     }
     if (strncmp(path, "/dev/shm", 8) == 0) {
-        /* World-writable /dev/shm is forbidden by DAEHAN architecture contract. */
+        /* World-writable /dev/shm is forbidden by DAEHAN OpenSpec. */
         return false;
     }
     char parent[PATH_MAX];

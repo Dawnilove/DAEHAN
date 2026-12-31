@@ -2,32 +2,32 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Required Notice: Copyright (c) 2026 BlackBuddle (https://github.com/BlackBuddle/DAEHAN)
 #
-# Single-Partition Raw-NVMe Hippocampus udev Isolation Installer (`0660 root:daehan`).
+# Single-Partition Raw-NVMe Hippocampus udev Isolation Installer (`0660 root:saebyeok`).
 #
 # Security & Blast-Radius Invariants:
-#   1. NEVER adds any user to the OS-wide `disk` group (keeps `/dev/nvme0n1p1..6`, `/dev/sda*`
+#   1. NEVER adds any user to the OS-wide `disk` group (keeps OS/root NVMe & SATA partitions
 #      strictly `root:disk` `0660`).
 #   2. Refuses mounted partitions, active swap partitions, or partitions carrying any filesystem/RAID
 #      superblock (`blkid -p -s TYPE`).
 #   3. Enforces `2 MiB` physical start-sector alignment (`(start * 512) % 2097152 == 0`).
 #   4. Pins BOTH `ID_PART_ENTRY_NAME` and `ID_PART_ENTRY_UUID` in
-#      `/etc/udev/rules.d/99-daehan-hippocampus.rules` to prevent external spoofed-label devices
+#      `/etc/udev/rules.d/99-saebyeok-hippocampus.rules` to prevent external spoofed-label devices
 #      from inheriting `0660` permissions.
 
 set -euo pipefail
 export PATH="${PATH}:/usr/sbin:/sbin"
 
-PARTLABEL="daehan-hippocampus"
-GROUP_NAME="daehan"
+PARTLABEL="saebyeok-hippocampus"
+GROUP_NAME="saebyeok"
 TARGET_USER="${SUDO_USER:-}"
 MODE="dry-run"
-RULE_PATH="/etc/udev/rules.d/99-daehan-hippocampus.rules"
+RULE_PATH="/etc/udev/rules.d/99-saebyeok-hippocampus.rules"
 
 usage() {
     cat <<'EOF'
 Usage:
-  scripts/install_hippocampus_udev.sh --dry-run [--partlabel daehan-hippocampus] [--group daehan] [--user <USER>]
-  sudo scripts/install_hippocampus_udev.sh --apply [--partlabel daehan-hippocampus] [--group daehan] [--user <USER>]
+  scripts/install_hippocampus_udev.sh --dry-run [--partlabel saebyeok-hippocampus] [--group saebyeok] [--user <USER>]
+  sudo scripts/install_hippocampus_udev.sh --apply [--partlabel saebyeok-hippocampus] [--group saebyeok] [--user <USER>]
 EOF
 }
 
@@ -189,7 +189,7 @@ fi
 
 RULE_LINE="SUBSYSTEM==\"block\", ENV{DEVTYPE}==\"partition\", ENV{ID_PART_ENTRY_NAME}==\"${ENTRY_NAME}\", ENV{ID_PART_ENTRY_UUID}==\"${ENTRY_UUID}\", OWNER=\"root\", GROUP=\"${GROUP_NAME}\", MODE=\"0660\""
 
-echo "=== DAEHAN Raw Hippocampus udev Isolation Audit (${MODE}) ==="
+echo "=== SAEBYEOK Raw Hippocampus udev Isolation Audit (${MODE}) ==="
 echo "  symlink        : ${SYMLINK_PATH} -> ${CANON_DEV}"
 echo "  start_sector   : ${START_SECTOR} (2 MiB aligned: YES)"
 echo "  size_sectors   : ${SIZE_SECTORS} ($(( SIZE_SECTORS * 512 / 1073741824 )) GiB)"
@@ -219,11 +219,11 @@ if [ -n "${TARGET_USER}" ] && [ "${TARGET_USER}" != "root" ]; then
     usermod -aG "${GROUP_NAME}" "${TARGET_USER}"
 fi
 
-TMP_RULE="$(mktemp /etc/udev/rules.d/.99-daehan-hippocampus.rules.XXXXXX)"
+TMP_RULE="$(mktemp /etc/udev/rules.d/.99-saebyeok-hippocampus.rules.XXXXXX)"
 chmod 0644 "${TMP_RULE}"
 chown root:root "${TMP_RULE}"
 printf '%s\n%s\n' \
-    "# DAEHAN (HPE-BrainOS v3.1) — Single-partition raw NVMe Hippocampus isolation (0660 root:${GROUP_NAME})" \
+    "# SAEBYEOK (BlackBuddle/DAEHAN fork) — Single-partition raw NVMe Hippocampus isolation (0660 root:${GROUP_NAME})" \
     "${RULE_LINE}" > "${TMP_RULE}"
 mv -f "${TMP_RULE}" "${RULE_PATH}"
 

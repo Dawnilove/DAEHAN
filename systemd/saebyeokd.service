@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Required Notice: Copyright (c) 2026 BlackBuddle (https://github.com/BlackBuddle/DAEHAN)
+[Unit]
+Description=SAEBYEOK Resident Multimodal Inference & PSI Daemon (saebyeokd, Physical P-Core Isolated)
+Requires=saebyeok-gated.service
+After=saebyeok-gated.service
+StartLimitBurst=5
+StartLimitIntervalSec=60
+
+[Service]
+Type=notify
+User=saebyeok
+Group=saebyeok
+SupplementaryGroups=saebyeok-ipc
+WorkingDirectory=/var/lib/saebyeok/engine
+Environment="SAEBYEOK_MODEL_DIR=/var/lib/saebyeok/models/active"
+EnvironmentFile=-/etc/saebyeok/saebyeokd.env
+
+# Physical P-Core primary threads (i7-13700K cores 0,2,4,6,8,10,12,14) & victim-first OOM tier (+300)
+CPUAffinity=0 2 4 6 8 10 12 14
+OOMScoreAdjust=300
+MemorySwapMax=0
+TimeoutStartSec=300s
+TimeoutStopSec=30s
+WatchdogSec=15s
+LimitNOFILE=65536
+LimitMEMLOCK=infinity
+
+RuntimeDirectory=saebyeok
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=restart
+StateDirectory=saebyeok/engine
+StateDirectoryMode=0700
+ConfigurationDirectory=saebyeok
+ConfigurationDirectoryMode=0755
+
+ExecStart=/opt/saebyeok/bin/saebyeokd --backend native --model-dir ${SAEBYEOK_MODEL_DIR} --ipc-ring %t/saebyeok/ipc.ring --sensory-ring %t/saebyeok/sensory.ring --gate-sock %t/saebyeok-gate/agent.sock
+
+Restart=on-failure
+RestartSec=3s
+
+# Loopback-only kernel network confinement & systemd sandboxing
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/saebyeok /etc/saebyeok
+ReadWritePaths=/var/lib/saebyeok/engine
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

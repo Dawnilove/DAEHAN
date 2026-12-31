@@ -1,6 +1,6 @@
 # DAEHAN-Najeon OS Design System (`DESIGN.md`)
 
-> Visual identity, vector icon grammar, and Ubuntu 24.04.5 LTS / GNOME Shell 46.0 desktop, boot (Plymouth), and login (GDM3) theme specification for **HPE-BrainOS — DAEHAN (대한) v3.6.0**.
+> Visual identity, vector icon grammar, and Ubuntu 24.04.5 LTS / GNOME Shell 46.0 desktop, boot (Plymouth), and login (GDM3) theme specification for **HPE-BrainOS — DAEHAN (대한) v3.1**.
 > Direction: **Option A — Obsidian Lacquer & Jade Najeon (흑칠 청옥 자개 · 모던 리눅스)** with **Phoenix Embracing Taegeuk (태극을 감싼 봉황)** emblem and luminous mother-of-pearl light-reflection sheen.
 > Pure visual/theme layer only: zero edits to Rust OS runtime crates (`crates/`).
 

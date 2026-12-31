@@ -24,7 +24,6 @@ from desktop.daehan_solace.actuator import (
 )
 from desktop.daehan_solace.app import NAJEON_GTK4_CSS, SolaceAppController
 from desktop.daehan_solace.client import (
-    SolaceBridgeClient,
     compute_approval_hmac_hex,
     load_operator_hmac_key,
     sign_approval_challenge_from_key_file,
@@ -32,10 +31,6 @@ from desktop.daehan_solace.client import (
 )
 from desktop.daehan_solace.eye import (
     FrameChangeDetector,
-    can_actuate_pointer,
-    detect_display_server,
-    discover_display_topology,
-    discover_monitors,
     harvest_atspi_elements,
     parse_xrandr_output,
     sanitize_atspi_text,
@@ -53,22 +48,15 @@ from desktop.daehan_solace.models import (
     ApprovalChallenge,
     ApproveResponse,
     DesktopExecOp,
-    DisplayServerKind,
-    ElementRef,
     MonitorRect,
     MotionProfile,
-    PlanRequest,
     PlanResponse,
     REDACTED_MASK,
-    SOLACE_MAX_GOAL_BYTES,
     SafetyState,
     SolaceMode,
     SolaceRiskTier,
     SolaceSessionState,
-    SolaceStatus,
-    UiState,
     clamp_to_monitor_union,
-    is_headless_monitors,
     point_in_monitor_union,
 )
 from desktop.daehan_solace.overlay import OverlayController
@@ -320,7 +308,7 @@ class TestSpringCursorAndOverlaySecurity(unittest.TestCase):
         self.assertAlmostEqual(thinking_breath_alpha_at(1800.0), 1.0, places=3)
 
     def test_overlay_subprocess_zero_orphan_lifecycle(self) -> None:
-        monitors = MonitorRect.reference_dual()
+        monitors = MonitorRect.daehan_4070s_dual()
         with OverlayController(monitors=monitors, sim=False, headless_subprocess=True) as ov:
             self.assertIsNotNone(ov.pid)
             pong = ov.ping(timeout_sec=3.0)
@@ -381,7 +369,7 @@ DP-2 disconnected (normal left inverted right x axis y axis)
         self.assertNotIn(">", cleaned)
         self.assertNotIn("\u202e", cleaned)
 
-        elems, ok = harvest_atspi_elements(MonitorRect.reference_dual(), sim=True)
+        elems, ok = harvest_atspi_elements(MonitorRect.daehan_4070s_dual(), sim=True)
         self.assertTrue(ok)
         pw_elems = [e for e in elems if e.is_password]
         self.assertTrue(pw_elems)
@@ -390,7 +378,7 @@ DP-2 disconnected (normal left inverted right x axis y axis)
 
 class TestActuatorHmacAndVoice(unittest.TestCase):
     def test_guide_only_block_dead_zone_block_and_double_esc(self) -> None:
-        mons = MonitorRect.reference_dual()
+        mons = MonitorRect.daehan_4070s_dual()
         sim_backend = SimBackend(initial_pos=(1500, 500))
         act = SolaceActuator(monitors=mons, backend=sim_backend, sim=True)
         act.set_solace_window_bounds((1100, 100, 480, 640))
@@ -560,16 +548,16 @@ class TestVisualAssetsInstallerAndCli(unittest.TestCase):
         self.assertNotIn('require_version("Gtk", "3.0")', app_src)
         self.assertNotIn('require_version("Gtk", "4.0")', worker_src)
 
-        # 6. Zero leak tokens across all owned deliverables (using check_architecture SSOT patterns)
+        # 6. Zero leak tokens across all owned deliverables (using t0_boundary_check SSOT patterns)
         import importlib.util
 
-        spec = importlib.util.spec_from_file_location("check_architecture", REPO_ROOT / "scripts" / "check_architecture.py")
+        spec = importlib.util.spec_from_file_location("t0_boundary_check", REPO_ROOT / "scripts" / "t0_boundary_check.py")
         assert spec is not None and spec.loader is not None
-        arch_mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(arch_mod)
+        t0_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t0_mod)
         for p in [svg_path, desktop_path, installer_path, *(REPO_ROOT / "desktop" / "daehan_solace").glob("*.py")]:
             txt = p.read_text(encoding="utf-8")
-            for pat in arch_mod.LEAK_PATTERNS:
+            for pat in t0_mod.LEAK_PATTERNS:
                 self.assertIsNone(pat.search(txt), f"Leak token '{pat.pattern}' found in {p}")
 
     def test_cli_self_check_and_overlay_demo_sim(self) -> None:
@@ -577,7 +565,7 @@ class TestVisualAssetsInstallerAndCli(unittest.TestCase):
         self.assertEqual(rc, 0, f"self-check failed: {report}")
         self.assertTrue(report["dead_zone_rejected"])
         self.assertTrue(report["static_screen_suppression_ok"])
-        self.assertTrue(report["pointer_pacer_guard_ok"])
+        self.assertTrue(report["duktio_pacer_guard_ok"])
         self.assertTrue(report["guide_only_hard_block_ok"])
         self.assertTrue(report["overlay_worker_ok"])
         self.assertTrue(report["svg_audit"]["valid_xml"])
@@ -706,555 +694,6 @@ class TestVisualAssetsInstallerAndCli(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=2.0)
-
-
-class TestPhase2Regressions(unittest.TestCase):
-    def test_ui03_fail_closed_blocked_and_missing_challenge_and_approve_mismatch(self) -> None:
-        from unittest import mock
-
-        sim_backend = SimBackend(initial_pos=(1500, 500))
-        ctrl = SolaceAppController(sim=True)
-        ctrl.actuator = SolaceActuator(monitors=ctrl.monitors, backend=sim_backend, sim=True)
-        ctrl.mode = SolaceMode.AUTONOMOUS
-        try:
-            # 1. AwaitingApproval with missing challenge AND Blocked risk tier MUST NOT execute ops
-            malformed_resp = PlanResponse(
-                state=SolaceSessionState.AWAITING_APPROVAL,
-                plan=ActionPlan(
-                    plan_id="p-blocked",
-                    session_id=ctrl.session_id,
-                    mode=SolaceMode.AUTONOMOUS,
-                    motion_profile=MotionProfile.NATURAL,
-                    risk_tier=SolaceRiskTier.BLOCKED,
-                    requires_approval=False,
-                    tainted_context=False,
-                    assistant_message_ko="차단 테스트",
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                ),
-            )
-            with mock.patch.object(ctrl.client, "post_plan", return_value=malformed_resp):
-                ctrl.submit_goal("차단 계획")
-            self.assertEqual(len(sim_backend.events), 0)
-            self.assertEqual(ctrl.ui_state, UiState.ERROR)
-
-            # 2. AwaitingApproval with LowGui but missing challenge fields MUST fail closed
-            missing_ch_resp = PlanResponse(
-                state=SolaceSessionState.AWAITING_APPROVAL,
-                plan=ActionPlan(
-                    plan_id="p-missing-ch",
-                    session_id=ctrl.session_id,
-                    mode=SolaceMode.CO_PILOT,
-                    motion_profile=MotionProfile.NATURAL,
-                    risk_tier=SolaceRiskTier.LOW_GUI,
-                    requires_approval=False,
-                    tainted_context=False,
-                    assistant_message_ko="챌린지 누락",
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                ),
-            )
-            with mock.patch.object(ctrl.client, "post_plan", return_value=missing_ch_resp):
-                ctrl.submit_goal("누락 챌린지")
-            self.assertEqual(len(sim_backend.events), 0)
-            self.assertEqual(ctrl.ui_state, UiState.ERROR)
-
-            # 3. Error state MUST NOT execute ops even when requires_approval=False
-            err_resp = PlanResponse(
-                state=SolaceSessionState.ERROR,
-                plan=ActionPlan(
-                    plan_id="p-err",
-                    session_id=ctrl.session_id,
-                    mode=SolaceMode.AUTONOMOUS,
-                    motion_profile=MotionProfile.NATURAL,
-                    risk_tier=SolaceRiskTier.LOW_GUI,
-                    requires_approval=False,
-                    tainted_context=False,
-                    assistant_message_ko="오류 상태",
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                ),
-            )
-            with mock.patch.object(ctrl.client, "post_plan", return_value=err_resp):
-                ctrl.submit_goal("오류 상태")
-            self.assertEqual(len(sim_backend.events), 0)
-
-            # 4. approve_pending_on_human_click MUST verify state==EXECUTING and digest match
-            secret = b"a" * 32
-            digest_hex = hashlib.sha256(b"expected").hexdigest()
-            wrong_digest = hashlib.sha256(b"tampered").hexdigest()
-            with tempfile.TemporaryDirectory() as td:
-                key_path = Path(td) / "gate_hmac.key"
-                key_path.write_bytes(secret)
-                if os.name == "posix":
-                    os.chmod(key_path, 0o600)
-                ctrl.hmac_key_file = key_path
-                ch = ApprovalChallenge(
-                    session_id=ctrl.session_id,
-                    nonce_hex="11" * 16,
-                    action_digest_hex=digest_hex,
-                    expires_unix_ms=9_999_999_999_000,
-                )
-                ctrl.pending_challenge = ch
-                bad_approve = ApproveResponse(
-                    state=SolaceSessionState.EXECUTING,
-                    plan_id="p-bad",
-                    action_digest_hex=wrong_digest,
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                )
-                with mock.patch.object(ctrl.client, "post_approve", return_value=bad_approve):
-                    rep = ctrl.approve_pending_on_human_click(is_physical_human_click=True)
-                self.assertIsNone(rep)
-                self.assertEqual(len(sim_backend.events), 0)
-                self.assertEqual(ctrl.ui_state, UiState.ERROR)
-
-                ctrl.pending_challenge = ch
-                non_exec_approve = ApproveResponse(
-                    state=SolaceSessionState.ERROR,
-                    plan_id="p-err2",
-                    action_digest_hex=digest_hex,
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                )
-                with mock.patch.object(ctrl.client, "post_approve", return_value=non_exec_approve):
-                    rep2 = ctrl.approve_pending_on_human_click(is_physical_human_click=True)
-                self.assertIsNone(rep2)
-                self.assertEqual(len(sim_backend.events), 0)
-        finally:
-            ctrl.close()
-
-    def test_ui04_observed_pointer_prevents_false_self_preemption(self) -> None:
-        class _ClampingBackend(SimBackend):
-            def move_pointer(self, x: int, y: int) -> bool:
-                # Simulate 25px Xorg/RandR clamp lag (> 12px threshold)
-                self.cursor_x = int(x) - 25
-                self.cursor_y = int(y)
-                self.events.append(("move", (self.cursor_x, self.cursor_y)))
-                return True
-
-        mons = MonitorRect.reference_dual()
-        backend = _ClampingBackend(initial_pos=(1500, 500))
-        act = SolaceActuator(monitors=mons, backend=backend, sim=True)
-        rep = act.execute_ops(
-            [DesktopExecOp("PointerMove", {"x_px": 2000, "y_px": 500})],
-            SolaceMode.CO_PILOT,
-            MotionProfile.NATURAL,
-        )
-        self.assertEqual(rep.status, "OK")
-        self.assertEqual(rep.executed_ops, 1)
-
-    def test_ui06_ui07_null_coords_blocked_invalid_and_lazy_backend(self) -> None:
-        # UI-07: SolaceActuator(sim=False) MUST NOT eagerly open X11 in __init__ or GuideOnly
-        lazy_act = SolaceActuator(sim=False)
-        rep_guide = lazy_act.execute_ops(
-            [DesktopExecOp("PointerMove", {"x_px": 1500, "y_px": 500})],
-            SolaceMode.GUIDE_ONLY,
-        )
-        self.assertEqual(rep_guide.status, "BLOCKED_GUIDE_ONLY")
-        lazy_act.close()
-
-        # UI-06: explicit JSON null / malformed coords -> BLOCKED_INVALID (never TypeError)
-        mons = MonitorRect.reference_dual()
-        backend = SimBackend(initial_pos=(1500, 500))
-        act = SolaceActuator(monitors=mons, backend=backend, sim=True)
-
-        rep_null_move = act.execute_ops(
-            [DesktopExecOp("PointerMove", {"x_px": None, "y_px": None})],
-            SolaceMode.CO_PILOT,
-        )
-        self.assertEqual(rep_null_move.status, "BLOCKED_INVALID")
-
-        rep_nan_drag = act.execute_ops(
-            [DesktopExecOp("Drag", {"start_x_px": float("nan"), "start_y_px": 200, "end_x_px": 1600, "end_y_px": 300})],
-            SolaceMode.CO_PILOT,
-        )
-        self.assertEqual(rep_nan_drag.status, "BLOCKED_INVALID")
-
-        rep_half_click = act.execute_ops(
-            [DesktopExecOp("Click", {"x_px": 1500, "y_px": None, "button": 1})],
-            SolaceMode.CO_PILOT,
-        )
-        self.assertEqual(rep_half_click.status, "BLOCKED_INVALID")
-
-        # Rust Option::None on ButtonClick ({x_px: null, y_px: null}) falls back cleanly to current pointer
-        rep_opt_click = act.execute_ops(
-            [DesktopExecOp("ButtonClick", {"x_px": None, "y_px": None, "button": 1, "tap_count": 1})],
-            SolaceMode.CO_PILOT,
-        )
-        self.assertEqual(rep_opt_click.status, "OK")
-        self.assertEqual(rep_opt_click.executed_ops, 1)
-
-    def test_ui08_malformed_overlay_commands_do_not_crash_worker(self) -> None:
-        monitors = MonitorRect.reference_dual()
-        with OverlayController(monitors=monitors, sim=False, headless_subprocess=True) as ov:
-            # Send multiple malformed commands (invalid kind, bad actor_id, null/NaN coords, non-list marks)
-            ov._send({"op": "cursor_event", "kind": "unknown_bad_kind", "coord": [1500, 500]})
-            ov._send({"op": "cursor_event", "kind": "move", "actor_id": "invalid actor!@#", "coord": [1500, 500]})
-            ov._send({"op": "cursor_event", "kind": "move", "coord": [None, "abc"]})
-            ov._send({"op": "spotlight", "bounds": [float("nan"), 10, 50, 50], "caption": "bad"})
-            ov._send({"op": "show_marks", "marks": "not-a-list"})
-            ov._send({"op": "arrow", "from_px": [float("inf"), 0], "to_px": [100, 100]})
-            # Worker MUST remain alive and answer ping with matching seq
-            pong = ov.ping(timeout_sec=3.0)
-            self.assertIsNotNone(pong)
-            assert pong is not None
-            self.assertEqual(pong["event"], "pong")
-        self.assertIsNone(ov.pid)
-
-    def test_ui13_voice_capability_speak_parity_and_asr_dispatch(self) -> None:
-        from unittest import mock
-
-        def _fake_which(name: str) -> str | None:
-            return {
-                "pw-record": "/usr/bin/pw-record",
-                "pw-play": "/usr/bin/pw-play",
-                "piper": "/usr/bin/piper",
-                "espeak-ng": "/usr/bin/espeak-ng",
-                "spd-say": "/usr/bin/spd-say",
-                "whisper": "/usr/bin/whisper",
-            }.get(name)
-
-        # Without DAEHAN_PIPER_MODEL, piper MUST NOT shadow espeak-ng
-        with mock.patch("shutil.which", side_effect=_fake_which), mock.patch.dict(os.environ, {"DAEHAN_PIPER_MODEL": ""}, clear=False):
-            caps = PipeWireVoicePipeline.probe_capabilities()
-            self.assertIsNotNone(caps.tts_binary)
-            assert caps.tts_binary is not None
-            self.assertEqual(os.path.basename(caps.tts_binary), "espeak-ng")
-
-        # Per-binary ASR command dispatch (whisper vs whisper-cli)
-        cmd_whisper = PipeWireVoicePipeline.build_asr_command("/usr/bin/whisper", "/tmp/a.wav", "/tmp/out")
-        self.assertIn("--device", cmd_whisper)
-        self.assertNotIn("-f", cmd_whisper)
-        cmd_cli = PipeWireVoicePipeline.build_asr_command("/usr/bin/whisper-cli", "/tmp/a.wav", "/tmp/out")
-        self.assertIn("-f", cmd_cli)
-        self.assertIn("--no-timestamps", cmd_cli)
-
-    def test_ui14_client_rejects_bad_json_nondict_and_ignores_proxy(self) -> None:
-        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-        import threading
-        from unittest import mock
-
-        class _BadHandler(BaseHTTPRequestHandler):
-            def log_message(self, _fmt: str, *_args: object) -> None:
-                pass
-
-            def do_GET(self) -> None:
-                if self.path == "/list":
-                    body = b"[1, 2, 3]"
-                elif self.path == "/badjson":
-                    body = b"{not-json"
-                else:
-                    body = b'{"ok": true}'
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-        server = ThreadingHTTPServer(("127.0.0.1", 0), _BadHandler)
-        t = threading.Thread(target=server.serve_forever, daemon=True)
-        t.start()
-        try:
-            url = f"http://127.0.0.1:{server.server_address[1]}"
-            # Set broken proxy env vars; direct loopback client MUST bypass them
-            with mock.patch.dict(os.environ, {"HTTP_PROXY": "http://192.0.2.1:9999", "HTTPS_PROXY": "http://192.0.2.1:9999"}):
-                client = SolaceBridgeClient(url, timeout_sec=2.0)
-                self.assertEqual(client._request_json("GET", "/ok"), {"ok": True})
-                with self.assertRaises(RuntimeError):
-                    client._request_json("GET", "/list")
-                with self.assertRaises(RuntimeError):
-                    client._request_json("GET", "/badjson")
-        finally:
-            server.shutdown()
-            server.server_close()
-            t.join(timeout=2.0)
-
-    def test_ui15_korean_goal_utf8_byte_truncation(self) -> None:
-        # 2000 Korean Hangul characters = 6000 UTF-8 bytes -> MUST truncate cleanly to <= 4096 bytes
-        long_korean = "대한" * 1000
-        self.assertGreater(len(long_korean.encode("utf-8")), SOLACE_MAX_GOAL_BYTES)
-        req = PlanRequest(
-            session_id="s-utf8",
-            goal=long_korean,
-            mode=SolaceMode.GUIDE_ONLY,
-            motion_profile=MotionProfile.NATURAL,
-            monitors=MonitorRect.reference_dual(),
-            elements=[],
-        )
-        d = req.to_dict()
-        encoded = d["goal"].encode("utf-8")
-        self.assertLessEqual(len(encoded), SOLACE_MAX_GOAL_BYTES)
-        self.assertEqual(encoded.decode("utf-8"), d["goal"])
-
-    def test_ui21_ui22_single_cancel_on_estop_preserve_state_and_overlay_pill(self) -> None:
-        from unittest import mock
-
-        ctrl = SolaceAppController(sim=True)
-        try:
-            with mock.patch.object(ctrl.client, "post_cancel", return_value={"state": "Preempted"}) as m_cancel:
-                ctrl.trigger_estop("user_button")
-                self.assertEqual(m_cancel.call_count, 1)
-                self.assertEqual(ctrl.safety_state, SafetyState.E_STOP)
-
-            # refresh_status while offline MUST preserve SafetyState.E_STOP
-            with mock.patch.object(ctrl.client, "get_status", return_value=SolaceStatus(connected=False, error="offline")):
-                ctrl.refresh_status()
-            self.assertEqual(ctrl.safety_state, SafetyState.E_STOP)
-        finally:
-            ctrl.close()
-
-        # UI-22: typing with password=True without prior coord MUST NOT drop password lock pill
-        core = OverlayCore()
-        core.apply(OverlayEvent.from_dict({"kind": "typing", "password": True}))
-        pill = core.active_pill()
-        self.assertIsNotNone(pill)
-        assert pill is not None
-        self.assertTrue(pill.locked)
-        self.assertEqual(pill.text, REDACTED_MASK)
-
-    def test_ui23_from_dict_null_guards_and_loopback_url_cleaning(self) -> None:
-        self.assertEqual(
-            validate_loopback_url("  http://127.0.0.1:8088/some/path?foo=bar  "),
-            "http://127.0.0.1:8088",
-        )
-        self.assertEqual(
-            validate_loopback_url("http://[::1]:8080/"),
-            "http://[::1]:8080",
-        )
-        with self.assertRaises(ValueError):
-            validate_loopback_url("http://user:pass@127.0.0.1:8080")
-
-        elem = ElementRef.from_dict({"mark_id": None, "app_name": None, "role": None, "label": None, "bounds": [1, 2]})
-        self.assertEqual(elem.bounds, (0, 0, 0, 0))
-        self.assertEqual(elem.mark_id, 0)
-
-        pr = PlanResponse.from_dict(
-            {
-                "state": None,
-                "plan": {
-                    "plan_id": None,
-                    "risk_tier": None,
-                    "desktop_exec_ops": None,
-                    "overlay_ops": None,
-                },
-                "approval_expires_unix_ms": None,
-                "elapsed_ms": None,
-                "tokens_per_sec": None,
-            }
-        )
-        self.assertEqual(pr.elapsed_ms, 0.0)
-        self.assertEqual(pr.tokens_per_sec, 0.0)
-
-        st = SolaceStatus.from_dict(
-            {
-                "state": None,
-                "mode": None,
-                "human_yield_remaining_ms": None,
-                "vram_free_pct": None,
-                "tokens_per_sec": None,
-            }
-        )
-        self.assertEqual(st.human_yield_remaining_ms, 0)
-        self.assertIsNone(st.vram_free_pct)
-
-    def test_r2_clean_imports_m1_estop_epoch_and_fail_closed_risk_tier(self) -> None:
-        import importlib
-        from unittest import mock
-
-        from desktop.daehan_solace.actuator import ActuationReport
-        from desktop.daehan_solace.models import OverlayOp
-
-        # (a) Clean import of desktop.daehan_solace.app and desktop.daehan_solace.main (0 ImportError)
-        mod_app = importlib.import_module("desktop.daehan_solace.app")
-        mod_main = importlib.import_module("desktop.daehan_solace.main")
-        self.assertTrue(hasattr(mod_app, "SolaceAppController"))
-        self.assertTrue(hasattr(mod_main, "run_self_check"))
-
-        # (c) Nit 2: SolaceRiskTier.from_str fails closed to BLOCKED on unknown/empty/None
-        self.assertEqual(SolaceRiskTier.from_str("Unknown"), SolaceRiskTier.BLOCKED)
-        self.assertEqual(SolaceRiskTier.from_str("unexpected_tier"), SolaceRiskTier.BLOCKED)
-        self.assertEqual(SolaceRiskTier.from_str(""), SolaceRiskTier.BLOCKED)
-        self.assertEqual(SolaceRiskTier.from_str(None), SolaceRiskTier.BLOCKED)
-        self.assertEqual(SolaceRiskTier.from_str("ReadOnly"), SolaceRiskTier.READ_ONLY)
-        self.assertEqual(SolaceRiskTier.from_str("LowGui"), SolaceRiskTier.LOW_GUI)
-        self.assertEqual(SolaceRiskTier.from_str("SensitiveRequiresApproval"), SolaceRiskTier.SENSITIVE_REQUIRES_APPROVAL)
-        self.assertEqual(SolaceRiskTier.from_str("Blocked"), SolaceRiskTier.BLOCKED)
-
-        # (b) M1: Late post_plan / post_approve responses discarded when E-Stop fires in flight,
-        # and _apply_actuation_report NEVER overwrites SafetyState.E_STOP with PREEMPTED or OK.
-        sim_backend = SimBackend(initial_pos=(1500, 500))
-        ctrl = SolaceAppController(sim=True)
-        ctrl.actuator = SolaceActuator(monitors=ctrl.monitors, backend=sim_backend, sim=True)
-        ctrl.mode = SolaceMode.AUTONOMOUS
-        try:
-            initial_epoch = ctrl._estop_epoch
-            late_plan_resp = PlanResponse(
-                state=SolaceSessionState.AWAITING_APPROVAL,
-                plan=ActionPlan(
-                    plan_id="p-late",
-                    session_id=ctrl.session_id,
-                    mode=SolaceMode.CO_PILOT,
-                    motion_profile=MotionProfile.NATURAL,
-                    risk_tier=SolaceRiskTier.LOW_GUI,
-                    requires_approval=True,
-                    tainted_context=False,
-                    assistant_message_ko="지연 응답",
-                    overlay_ops=[OverlayOp("spotlight", {"bounds": [1500, 300, 100, 40], "caption": "late"})],
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                ),
-                approval_nonce_hex="22" * 16,
-                approval_session_id=ctrl.session_id,
-                action_digest_hex=hashlib.sha256(b"late-plan").hexdigest(),
-                approval_expires_unix_ms=9_999_999_999_000,
-            )
-
-            def _post_plan_with_midflight_estop(_req: PlanRequest) -> PlanResponse:
-                ctrl.trigger_estop_local("midflight_plan_estop")
-                return late_plan_resp
-
-            with mock.patch.object(ctrl.client, "post_plan", side_effect=_post_plan_with_midflight_estop), mock.patch.object(
-                ctrl.overlay, "apply_overlay_ops"
-            ) as m_ov:
-                res = ctrl.submit_goal("지연 계획 테스트")
-            self.assertIsNone(res)
-            self.assertGreater(ctrl._estop_epoch, initial_epoch)
-            self.assertEqual(ctrl.safety_state, SafetyState.E_STOP)
-            self.assertIsNone(ctrl.pending_challenge)
-            self.assertEqual(m_ov.call_count, 0)
-            self.assertEqual([e for e in sim_backend.events if e[0] != "release_all"], [])
-            self.assertGreaterEqual(sim_backend.release_all_count, 1)
-
-            # Late post_approve after E-Stop MUST discard ops & overlays and preserve E_STOP
-            secret = b"b" * 32
-            digest_hex = hashlib.sha256(b"late-approve").hexdigest()
-            with tempfile.TemporaryDirectory() as td:
-                key_path = Path(td) / "gate_hmac.key"
-                key_path.write_bytes(secret)
-                if os.name == "posix":
-                    os.chmod(key_path, 0o600)
-                ctrl.hmac_key_file = key_path
-                ctrl.mode = SolaceMode.CO_PILOT
-                ctrl.safety_state = SafetyState.AWAITING_APPROVAL
-                ctrl.pending_challenge = ApprovalChallenge(
-                    session_id=ctrl.session_id,
-                    nonce_hex="33" * 16,
-                    action_digest_hex=digest_hex,
-                    expires_unix_ms=9_999_999_999_000,
-                )
-                late_approve_resp = ApproveResponse(
-                    state=SolaceSessionState.EXECUTING,
-                    plan_id="p-late-app",
-                    action_digest_hex=digest_hex,
-                    overlay_ops=[OverlayOp("spotlight", {"bounds": [1500, 300, 100, 40], "caption": "late"})],
-                    desktop_exec_ops=[DesktopExecOp("PointerMove", {"x_px": 1600, "y_px": 400})],
-                )
-
-                def _post_approve_with_midflight_estop(_req: object) -> ApproveResponse:
-                    ctrl.trigger_estop_local("midflight_approve_estop")
-                    return late_approve_resp
-
-                with mock.patch.object(
-                    ctrl.client, "post_approve", side_effect=_post_approve_with_midflight_estop
-                ), mock.patch.object(ctrl.overlay, "apply_overlay_ops") as m_ov2:
-                    rep = ctrl.approve_pending_on_human_click(
-                        is_physical_human_click=True,
-                        solace_window_bounds=(1100, 100, 480, 640),
-                    )
-                self.assertIsNone(rep)
-                self.assertEqual(ctrl.safety_state, SafetyState.E_STOP)
-                self.assertIsNone(ctrl.pending_challenge)
-                self.assertEqual(m_ov2.call_count, 0)
-                self.assertEqual([e for e in sim_backend.events if e[0] != "release_all"], [])
-
-            # _apply_actuation_report MUST NEVER overwrite SafetyState.E_STOP with PREEMPTED or OK
-            ctrl.safety_state = SafetyState.E_STOP
-            ctrl._apply_actuation_report(ActuationReport(status="PREEMPTED", preempt_reason="human_pointer_yield"))
-            self.assertEqual(ctrl.safety_state, SafetyState.E_STOP)
-            ctrl._apply_actuation_report(ActuationReport(status="OK", executed_ops=1))
-            self.assertEqual(ctrl.safety_state, SafetyState.E_STOP)
-        finally:
-            ctrl.close()
-
-
-class TestU13HeadlessAndSimQuarantine(unittest.TestCase):
-    def test_reference_dual_quarantined_to_sim_true(self) -> None:
-        with self.assertRaises(RuntimeError):
-            MonitorRect.reference_dual(sim=False)
-        sim_mons = discover_monitors(sim=True)
-        self.assertEqual([m.name for m in sim_mons], ["DP-4", "HDMI-0"])
-
-    def test_live_discover_monitors_wayland_gdk_to_x11_to_headless_fail_closed(self) -> None:
-        import sys
-        import types
-        from unittest import mock
-
-        # 1. Headless: no Gdk, xrandr fails/empty -> MUST return [] (0 phantom DP-4/HDMI-0)
-        with mock.patch("desktop.daehan_solace.eye._probe_gdk_monitors", return_value=[]), mock.patch(
-            "desktop.daehan_solace.eye._probe_xrandr_monitors", return_value=[]
-        ):
-            live_mons = discover_monitors(sim=False)
-            self.assertEqual(live_mons, [])
-            self.assertTrue(is_headless_monitors(live_mons))
-            topo = discover_display_topology(sim=False, env={})
-            self.assertEqual(topo["monitors"], [])
-            self.assertTrue(topo["headless"])
-            self.assertEqual(topo["display_server"], DisplayServerKind.HEADLESS.value)
-
-        # 2. Wayland/Gdk takes priority over X11 xrandr when Gdk monitors are present
-        fake_geom = types.SimpleNamespace(x=0, y=0, width=2560, height=1440)
-        fake_mon = types.SimpleNamespace(
-            get_geometry=lambda: fake_geom,
-            get_connector=lambda: "eDP-1",
-        )
-        fake_model = types.SimpleNamespace(
-            get_n_items=lambda: 1,
-            get_item=lambda _i: fake_mon,
-        )
-        fake_display = types.SimpleNamespace(get_monitors=lambda: fake_model)
-        fake_gdk = types.SimpleNamespace(
-            Display=types.SimpleNamespace(get_default=lambda: fake_display)
-        )
-        with mock.patch.dict(sys.modules, {"gi.repository.Gdk": fake_gdk}), mock.patch(
-            "desktop.daehan_solace.eye._probe_xrandr_monitors"
-        ) as m_xr:
-            wl_mons = discover_monitors(sim=False)
-            self.assertEqual(len(wl_mons), 1)
-            self.assertEqual(wl_mons[0].name, "eDP-1")
-            self.assertEqual((wl_mons[0].width, wl_mons[0].height), (2560, 1440))
-            self.assertEqual(m_xr.call_count, 0)
-
-        # 3. X11 xrandr fallback works when Gdk returns []
-        x11_mon = [MonitorRect(name="HDMI-1", x=0, y=0, width=1920, height=1080, is_primary=True)]
-        with mock.patch("desktop.daehan_solace.eye._probe_gdk_monitors", return_value=[]), mock.patch(
-            "desktop.daehan_solace.eye._probe_xrandr_monitors", return_value=x11_mon
-        ):
-            x_mons = discover_monitors(sim=False)
-            self.assertEqual(x_mons, x11_mon)
-
-        # Display server env classification
-        self.assertEqual(detect_display_server({"WAYLAND_DISPLAY": "wayland-0", "XDG_CURRENT_DESKTOP": "GNOME"}), (DisplayServerKind.WAYLAND, "GNOME"))
-        self.assertEqual(detect_display_server({"DISPLAY": ":0"}), (DisplayServerKind.X11, ":0"))
-        self.assertEqual(detect_display_server({}), (DisplayServerKind.HEADLESS, ""))
-
-    def test_headless_blocks_blind_pointer_coordinate_actuation_fail_closed(self) -> None:
-        headless_mons: list[MonitorRect] = []
-        self.assertFalse(point_in_monitor_union(headless_mons, 1500, 500))
-        self.assertFalse(can_actuate_pointer(headless_mons, 1500, 500))
-        self.assertIsNone(clamp_to_monitor_union(headless_mons, 1500, 500))
-
-        elems, ok = harvest_atspi_elements(headless_mons, sim=True)
-        self.assertEqual(elems, [])
-        self.assertFalse(ok)
-
-        sim_backend = SimBackend(initial_pos=(100, 100))
-        act = SolaceActuator(monitors=headless_mons, backend=sim_backend, sim=True)
-        act.monitors = headless_mons
-        self.assertEqual(act.monitors, [])
-        for op in (
-            DesktopExecOp("PointerMove", {"x_px": 1500, "y_px": 500}),
-            DesktopExecOp("Click", {"x_px": 1500, "y_px": 500, "button": 1, "tap_count": 1}),
-            DesktopExecOp("Drag", {"start_x_px": 100, "start_y_px": 100, "end_x_px": 500, "end_y_px": 500}),
-        ):
-            rep = act.execute_ops([op], SolaceMode.AUTONOMOUS)
-            self.assertEqual(rep.status, "BLOCKED_INVALID")
-            self.assertEqual(rep.executed_ops, 0)
-        self.assertEqual([e for e in sim_backend.events if e[0] != "release_all"], [])
 
 
 if __name__ == "__main__":

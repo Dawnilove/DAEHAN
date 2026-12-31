@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# Read-Only ROS 2 Telemetry Adapter Service Template (ROS_DOMAIN_ID=0, Publishers==0)
+[Unit]
+Description=SAEBYEOK Read-Only ROS 2 Telemetry Reader (ROS_DOMAIN_ID=0, Publishers==0)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=saebyeok-ros
+Group=saebyeok-ros
+WorkingDirectory=/opt/saebyeok/adapters/saebyeok-ros2-reader
+RuntimeDirectory=saebyeok-ros2
+RuntimeDirectoryMode=0750
+
+CPUAffinity=18 19
+OOMScoreAdjust=-200
+MemorySwapMax=0
+MemoryHigh=512M
+MemoryMax=1G
+CPUWeight=50
+Nice=5
+
+Environment=ROS_DOMAIN_ID=0
+Environment=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+Environment=ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+Environment=XDG_RUNTIME_DIR=/run
+Environment=PYTHONPATH=/opt/saebyeok/adapters/saebyeok-ros2-reader
+
+ExecStartPre=/usr/bin/python3 /opt/saebyeok/adapters/saebyeok-ros2-reader/tools/t0_ros2_readonly_check.py
+ExecStart=/usr/bin/python3 -m saebyeok_ros2_reader.reader --hard-trap --output %t/saebyeok-ros2/ros2_state.json --flush-interval-ms 200
+
+Restart=on-failure
+RestartSec=2s
+TimeoutStartSec=20s
+TimeoutStopSec=10s
+KillMode=mixed
+
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32 ::1/128
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/saebyeok/adapters/saebyeok-ros2-reader
+ReadWritePaths=/run/saebyeok-ros2
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

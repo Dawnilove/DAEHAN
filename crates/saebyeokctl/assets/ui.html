@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>대한-새벽 (DAEHAN-SAEBYEOK) Local Gateway Dashboard</title>
+  <link rel="stylesheet" href="/ui/app.css">
+  <script src="/ui/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>대한-새벽 (DAEHAN-SAEBYEOK)</h1>
+      <span id="host-pill" class="port-pill">127.0.0.1:18080</span>
+    </div>
+    <div class="status-group">
+      <span id="health-badge" class="badge badge-pending">헬스 대기</span>
+      <span id="vram-badge" class="badge badge-pending">VRAM 미조회</span>
+      <span id="ros2-badge" class="badge badge-pending">ROS2 미조회</span>
+      <span id="health-latency" class="meta-text">-- ms</span>
+      <button id="btn-refresh-status" type="button" class="btn btn-secondary">전체 새로고침</button>
+    </div>
+  </header>
+
+  <section class="auth-bar" aria-label="인메모리 Bearer 토큰 인증">
+    <label for="token-input">Bearer 토큰 (JS 메모리 전용 · 디스크/URL 미저장)</label>
+    <input id="token-input" type="password" autocomplete="off" spellcheck="false" placeholder="토큰 모드 시 메모리에만 보관되는 인증 토큰 입력">
+    <button id="btn-apply-token" type="button" class="btn btn-secondary">토큰 적용 및 조회</button>
+    <button id="btn-clear-token" type="button" class="btn btn-secondary">메모리에서 지우기</button>
+    <span id="token-status" class="meta-text">토큰 미설정</span>
+  </section>
+
+  <main class="grid">
+    <section class="card" aria-labelledby="sec-status-title">
+      <h2 id="sec-status-title">1. 게이트웨이 및 런타임 상태 (/v1/health · /v1/runtime/status · /v1/ros2/state)</h2>
+      <dl class="kv-list">
+        <dt>보안 게이트</dt>
+        <dd>Loopback + 4-bit RBAC</dd>
+        <dt>헬스 응답</dt>
+        <dd id="health-detail">초기화 중...</dd>
+        <dt>VRAM / Lease</dt>
+        <dd id="runtime-detail">사용 불가</dd>
+        <dt>ROS 2 상태</dt>
+        <dd id="ros2-detail">사용 불가</dd>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="sec-models-title">
+      <div class="card-head">
+        <h2 id="sec-models-title">2. 적재 모델 목록 (/v1/models)</h2>
+        <button id="btn-refresh-models" type="button" class="btn btn-secondary">모델 조회</button>
+      </div>
+      <div id="models-empty" class="meta-text">조회된 모델이 없습니다.</div>
+      <ul id="models-list" class="model-list"></ul>
+    </section>
+
+    <section class="card card-wide" aria-labelledby="sec-chat-title">
+      <div class="card-head">
+        <h2 id="sec-chat-title">3. 로컬 채팅 추론 테스트 (/v1/chat/completions)</h2>
+        <span id="chat-metrics" class="meta-text">대기 중</span>
+      </div>
+
+      <div class="form-row">
+        <label for="model-select">모델 ID</label>
+        <select id="model-select">
+          <option value="daehan-saebyeok">daehan-saebyeok</option>
+        </select>
+
+        <label for="max-tokens-input">Max Tokens</label>
+        <input id="max-tokens-input" type="number" min="1" max="16384" value="128">
+
+        <label for="temp-input">Temperature</label>
+        <input id="temp-input" type="number" min="0" max="2" step="0.1" value="0.0">
+
+        <label class="checkbox-label" for="stream-toggle">
+          <input id="stream-toggle" type="checkbox" checked>
+          SSE 스트리밍
+        </label>
+      </div>
+
+      <div class="form-stack">
+        <label for="system-input">시스템 지시문 (선택)</label>
+        <input id="system-input" type="text" placeholder="간결하고 정확하게 한국어로 답하세요.">
+
+        <label for="prompt-input">사용자 프롬프트</label>
+        <textarea id="prompt-input" rows="3" placeholder="테스트 메시지를 입력하세요...">안녕하세요! 대한-새벽 로컬 게이트웨이 연결 테스트입니다.</textarea>
+      </div>
+
+      <div class="actions-row">
+        <button id="btn-send-chat" type="button" class="btn btn-primary">추론 실행</button>
+        <button id="btn-stop-chat" type="button" class="btn btn-danger" disabled>생성 중단</button>
+        <button id="btn-clear-chat" type="button" class="btn btn-secondary">출력 지우기</button>
+      </div>
+
+      <pre id="chat-output" class="output-box" aria-live="polite">응답이 여기에 표시됩니다.</pre>
+    </section>
+  </main>
+</body>
+</html>

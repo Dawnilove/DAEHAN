@@ -60,7 +60,7 @@ def main() -> int:
                 "arm_id": arm.arm_id,
                 "task_id": "h1_profile_l",
                 "seed": s,
-                "stage": "sim",
+                "stage": "e2_sim",
                 "metrics": {
                     "etpot_ms": round(m["etpot_ms"], 6),
                     "decode_tpot_ms": round(m["decode_tpot_ms"], 6),
@@ -94,7 +94,7 @@ def main() -> int:
                 "arm_id": out_arm_id,
                 "task_id": "h1_profile_d",
                 "seed": s,
-                "stage": "sim",
+                "stage": "e2_sim",
                 "metrics": {
                     "etpot_ms": round(m["etpot_ms"], 6),
                     "decode_tpot_ms": round(m["decode_tpot_ms"], 6),

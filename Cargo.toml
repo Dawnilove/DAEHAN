@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/daehan-contract",
-    "crates/daehan-core",
-    "crates/daehan-slab",
-    "crates/daehan-cortex-gpu",
-    "crates/daehan-gate",
-    "crates/daehand",
-    "crates/daehanctl",
+    "crates/saebyeok-contract",
+    "crates/saebyeok-core",
+    "crates/saebyeok-slab",
+    "crates/saebyeok-cortex-gpu",
+    "crates/saebyeok-gate",
+    "crates/saebyeokd",
+    "crates/saebyeokctl",
 ]
 
 [workspace.package]
@@ -18,3 +18,11 @@ repository = "https://github.com/BlackBuddle/DAEHAN"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+incremental = false
+panic = "unwind"

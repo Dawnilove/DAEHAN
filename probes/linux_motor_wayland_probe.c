@@ -8,7 +8,7 @@
  *
  * Verifies:
  *   1. /dev/input/event* read-only EVIOCGID inspection + is_daehan_virtual_self_device(0x0006, 0xDAE4, 0x0001)
- *   2. Non-seat0 VirtWayland (WAYLAND_DISPLAY=daehan-virt-0, ID_SEAT=seat_daehan) isolated volatile
+ *   2. Non-seat0 VirtWayland (WAYLAND_DISPLAY=saebyeok-virt-0, ID_SEAT=seat_saebyeok) isolated volatile
  *      AF_UNIX socket/env confinement (0 seat0 /dev/uinput opens)
  *   3. Real Linux kernel epoll_create1 + eventfd + pipe2 spinal preemption latency benchmark (>= 64 trials):
  *      active virtual key hold (pressed_keys=4) -> physical human wakeup -> EV_KEY=0 + SYN_REPORT release
@@ -350,8 +350,8 @@ static int check_evdev_eviocgid_and_self_filter(int *out_scanned, int *out_reada
 static int check_virt_wayland_confinement(const char *work_root, int *out_uinput_seat0_opens) {
     char xdg_dir[PATH_MAX];
     char sock_path[PATH_MAX];
-    const char *virt_display = "daehan-virt-0";
-    const char *virt_seat = "seat_daehan";
+    const char *virt_display = "saebyeok-virt-0";
+    const char *virt_seat = "seat_saebyeok";
 
     if (join_path(xdg_dir, sizeof(xdg_dir), work_root, "xdg_runtime") != 0 ||
         join_path(sock_path, sizeof(sock_path), xdg_dir, virt_display) != 0) {
@@ -363,7 +363,7 @@ static int check_virt_wayland_confinement(const char *work_root, int *out_uinput
     }
 
     /* Enforce non-seat0 naming invariants */
-    if (strncmp(virt_display, "daehan-virt-", 12) != 0 || strcmp(virt_seat, "seat0") == 0) {
+    if (strncmp(virt_display, "saebyeok-virt-", 12) != 0 || strcmp(virt_seat, "seat0") == 0) {
         fprintf(stderr, "[FAIL] VirtWayland seat/display invariant violated\n");
         return -1;
     }
@@ -817,7 +817,7 @@ static void helper_signal_handler(int sig) {
 }
 
 static bool validate_helper_display_name(const char *name) {
-    if (name == NULL || strncmp(name, "daehan-virt-", 12) != 0) {
+    if (name == NULL || strncmp(name, "saebyeok-virt-", 12) != 0) {
         return false;
     }
     size_t len = strlen(name);
@@ -972,7 +972,7 @@ static void handle_helper_command(struct daemon_helper_state *st, const char *li
             return;
         }
         double t0_us = monotonic_us();
-        /* Strictly confined to isolated daehan-virt-* socket on seat_daehan (0 seat0 uinput opens). */
+        /* Strictly confined to isolated saebyeok-virt-* socket on seat_saebyeok (0 seat0 uinput opens). */
         st->virt_ops_executed++;
         clear_virtual_keys(st);
         uint64_t elapsed_us = (uint64_t)(monotonic_us() - t0_us);
@@ -1023,10 +1023,10 @@ static int run_daemon_helper(const char *runtime_dir, const char *display_name) 
         runtime_dir = fallback_dir;
     }
     if (display_name == NULL || display_name[0] == '\0') {
-        display_name = "daehan-virt-0";
+        display_name = "saebyeok-virt-0";
     }
     if (!validate_helper_display_name(display_name)) {
-        fprintf(stderr, "[FAIL] invalid VirtWayland --display '%s' (must match daehan-virt-*)\n",
+        fprintf(stderr, "[FAIL] invalid VirtWayland --display '%s' (must match saebyeok-virt-*)\n",
                 display_name);
         return 2;
     }
@@ -1079,7 +1079,7 @@ static int run_daemon_helper(const char *runtime_dir, const char *display_name) 
 
     if (setenv("XDG_RUNTIME_DIR", runtime_dir, 1) != 0 ||
         setenv("WAYLAND_DISPLAY", display_name, 1) != 0 ||
-        setenv("ID_SEAT", "seat_daehan", 1) != 0) {
+        setenv("ID_SEAT", "seat_saebyeok", 1) != 0) {
         perror("setenv VirtWayland helper");
         return 1;
     }
@@ -1170,7 +1170,7 @@ static int run_daemon_helper(const char *runtime_dir, const char *display_name) 
         }
     }
 
-    printf("READY display=%s seat=seat_daehan evdev_fds=%d seat0_uinput_opens=%" PRIu64 "\n",
+    printf("READY display=%s seat=seat_saebyeok evdev_fds=%d seat0_uinput_opens=%" PRIu64 "\n",
            sock_path, st.evdev_count, st.seat0_uinput_opens);
     fflush(stdout);
 
@@ -1255,7 +1255,7 @@ int main(int argc, char **argv) {
     int trials = 64;
     const char *out_jsonl = NULL;
     const char *runtime_dir = NULL;
-    const char *display_name = "daehan-virt-0";
+    const char *display_name = "saebyeok-virt-0";
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--self-test") == 0) {
@@ -1321,7 +1321,7 @@ int main(int argc, char **argv) {
     snprintf(summary, sizeof(summary),
              "{\"probe\":\"linux_motor_wayland_probe\",\"timestamp\":\"%s\",\"self_test\":%s,"
              "\"evdev_scanned_nodes\":%d,\"evdev_readable_nodes\":%d,\"self_device_filter\":\"0x0006/0xDAE4:0x0001\","
-             "\"virt_wayland_display\":\"daehan-virt-0\",\"virt_wayland_seat\":\"seat_daehan\",\"seat0_uinput_opens\":%d,"
+             "\"virt_wayland_display\":\"saebyeok-virt-0\",\"virt_wayland_seat\":\"seat_saebyeok\",\"seat0_uinput_opens\":%d,"
              "\"preempt_trials\":%d,\"p50_yield_ms\":%.4f,\"p99_yield_ms\":%.4f,\"max_yield_ms\":%.4f,\"stuck_keys\":%d,"
              "\"rollback_ms\":%.3f,\"sha256_parity_pct\":%.1f,\"orphan_tombstones\":%d,\"status\":\"PASS\"}\n",
              ts, self_test ? "true" : "false",

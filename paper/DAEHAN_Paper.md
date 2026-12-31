@@ -1,320 +1,682 @@
 ---
 style: ieee
-masthead_left: "SYSTEMS ARCHITECTURE & OS CO-DESIGN PAPER · 2026"
-masthead_right: "POLYFORM-NONCOMMERCIAL-1.0.0 · RESEARCH REPORT"
-running_left: "DAEHAN: ZERO-VRAM HUGE-PAGE NATIVE-CPU OS"
-running_right: "DUAL-DAEMON RING-3 RUNTIME & WAL GATE"
-title: "DAEHAN: 무(無) VRAM 환경을 위한 2MB HugePage 정렬 1.58비트 CPU 추론과 트랜잭션 격리 기반 AI-Native 리눅스 런타임"
-subtitle: "Deterministic Agent Engine on HugePage-Aligned Native-CPU: Co-Designing 2 MB Slab Ternary LUT Inference, PSI Closed-Loop Scheduling, and Crash-Consistent CFG Sandboxing on Linux"
+masthead_left: "SYSTEMS ARCHITECTURE & AI-NATIVE OS PAPER · 2026"
+masthead_right: "POLYFORM-NONCOMMERCIAL-1.0.0 · ARCHITECTURE REPORT"
+running_left: "DAEHAN v3.6.0: HPE-BRAINOS ARCHITECTURE"
+running_right: "3-PLANE AIR-GAPPED & BRAIN-ORGANELLE OS"
+title: "HPE-BrainOS (DAEHAN v3.6.0): 3-평면 에어갭 분리와 두뇌 기관형 이종 GPU+CPU 공동 설계 기반 AI-Native 리눅스 아키텍처"
+subtitle: "Co-Designing a Zero-Dependency 7-Crate Air-Gapped Compute Engine, 10 ms Endocrine Coexistence Control, Zero-Drift Layer-39 Sleep Consolidation, and Fail-Closed Spinal Rollback on Ubuntu 24.04.5+"
 authors: "BlackBuddle Systems Architecture Group"
-affiliations: "DAEHAN OS Research Project · Repository: github.com/BlackBuddle/DAEHAN · 2026-12-13"
-abstract: "외장 GPU가 부재한 일반 DDR5 PC(VRAM = 0 GB)에서 기존 사용자 공간 AI 에이전트를 구동하면, 4 KB 페이지 단편화에 따른 읽기 증폭과 INT4 역양자화 연산 병목으로 추론 속도가 초당 한 자릿수 토큰에 머무른다. 동시에 자유 셸(sh -c) 실행과 스냅샷 부재로 인해 프롬프트 인젝션이나 비정상 종료 시 호스트 파일시스템 훼손 위험이 상존한다. 본 논문은 L0–L5 수직 공동 설계(Co-Design) 기반의 AI-Native 리눅스 런타임 DAEHAN(Deterministic Agent Engine on HugePage-Aligned Native-CPU)을 제안한다. DAEHAN은 커널 추론 삽입을 배제하고 Ring 3을 비특권 추론 데몬(daehand)과 무-unsafe(#![forbid(unsafe_code)]) 보안·트랜잭션 게이트(daehan-gated)로 이원화한다. 또한 2 MB hugetlbfs 연속 Slab, AVX2 i16 분할 1.58비트 삼진 룩업 테이블(LUT), L3 캐시 클램프형 4점 Ridge 투기 디코딩, 10 ms 주기 PSI total= 차분 폐루프 스케줄링, Landlock·openat2·2단계 WAL 롤백을 단일 체계로 결합하며 수정 없는 기존 리눅스 응용프로그램과 100% 공존한다. SHA-256 사전등록 잠금(5cbabea25a8c) 하에 수행한 16시드 camera-ready 검증 결과, 18B-A3.2B 1.65비트 구성(3.7125 GB RAM)은 Profile-L(Ryzen 9 6900HX, 16 MiB L3)에서 ETPOT IQM 23.16 ms/tok(디코드 70.44 tok/s)로 공정 MoE 기준선(63.57 ms/tok) 대비 2.74배(Dense Q4 대비 10.66배) 가속을 달성하였다. 실물 CPU 벤치마크에서 2 MB Slab은 22.38 GB/s(4.20배), AVX2 1.58비트 LUT는 163.54 GOPS(5.41배)를 0 B 힙 동적 할당으로 기록하였으며 10 ms PSI 제어는 전경 p99 지연을 194.88 ms에서 23.16 ms로 8.41배 낮추었다. WSL2 Linux 6.18.33.2 커널 실증에서 Landlock ABI v7·openat2 차단율 100%, SIGKILL WAL 복구 242.41 ms IQM, 160,000사이클 소크 테스트 데드락·FD 누수 0건을 확인하였다."
-keywords: ["AI-Native 운영체제", "1.58비트 삼진 LUT", "2MB HugePage Slab", "PSI 폐루프 스케줄링", "Landlock 트랜잭션 격리", "무셸 에이전트 보안"]
+affiliations: "DAEHAN OS Research Project · Repository: github.com/BlackBuddle/DAEHAN · 2026-12-30"
+abstract: "GPU 추론 서버와 사용자 공간 셸 래퍼는 AI-Native 운영체제가 아니다. 기존 스택을 개인 워크스테이션의 상시 자율 에이전트 기반으로 운용하면 (1) 정적 VRAM 점유(10.3–11.5 GiB)와 호스트 RSS 팽창(21.5–25.5 GiB)으로 인한 데스크톱 기아, (2) GPU/CPU 이종 계층 간 부동소수점 비결정론과 고정 깊이 투기 역전, (3) 네트워크 노출 추론 메모리와 자유 셸(sh -c)이 결합된 단일 폭발 반경, (4) ms–s 멀티모달 추론과 us–ms 커널 입출력·롤백 사이의 10^4–10^5배 시간 척도 단절 및 가중치 직접 변이에 따른 연속 망각이라는 네 가지 아키텍처 균열이 발생한다. 본 논문은 Ubuntu 24.04.5+ 위에서 외부 크레이트 0개의 4계층 7-Crate 단방향 Rust 워크스페이스와 3-평면 에어갭 토폴로지(Plane 1 daehanctl / Plane 2 0 std::net daehand / Plane 3 #![forbid(unsafe_code)] daehan-gated)로 이 균열을 해결하는 HPE-BrainOS(DAEHAN v3.6.0) 아키텍처를 제시한다. Plane 2의 두뇌 기관형 UnifiedComposableEngine은 GPU 상주 배치 27L ViT, 30L Gated DeltaNet + 10L GQA Planar RHT_INT8 32K KV(1.0156 B/dim, -74.6%), 결합법칙 Q24.40 0-ULP 교차 계층 누산, 0-Spill(<=128-reg) Fused PTX, 온라인 비용비 M ∈ {1,2,4} 투기 + 16K PromptLookup + 1L MTP, 10 ms 4-큐 Lyapunov 내분비 제어, 2단계 GPU 수면(P8 14.93 W / DeepSleep), 티어드 O_DIRECT 해마 및 Layer-39 영공간 DHSLEEP1 무드리프트 수면 통합을 단일 폐루프로 결합한다. Plane 3은 무셸 SafeExecSpec CFG, 단조 TaintLattice, 분리 소켓 일회용 HMAC-SHA256, Landlock + openat2, 비-seat0 VirtWayland 격리, 0.190 ms evdev 인간 선점 및 20.6–31.0 ms 2단계 TxJournal WAL 롤백을 집행한다. 10개 선행 추론·서빙·에이전트 OS 아키텍처와의 심층 비교 및 동등 하드웨어 워크스테이션(RTX 4070 SUPER 12 GiB, i7-11700K AVX-512, 31 GiB DDR4, 0 B swap) 검증에서 DAEHAN v3.6.0은 8배 확장된 32K 문맥으로 M=1 44.50 tok/s(최대 47.74), 무손실 SPEC 106.61–124.86 tok/s, 8.33배 빠른 웜 32K TTFT(682.4 ms), 유휴 여유 VRAM 66.4%(회수 후 8.98 GiB), 활성 여유 12.16%(>=12%), 피크 호스트 RSS 15,667.4 MiB(llama.cpp Fit 대비 -27.0%, Max 대비 -38.6%), Q24.40 0-ULP, DHSLEEP1 0.0 드리프트 및 100/100 무셸 적대 차단을 입증하였다."
+keywords: ["AI-Native 리눅스 아키텍처", "3-평면 에어갭 분리", "두뇌 기관형 OS", "이종 GPU+CPU MoE", "Planar RHT_INT8 32K KV", "Q24.40 결정론 · DHSLEEP1"]
 ---
 
 ## I. 서 론 (Introduction)
 
-범용 대규모 언어 모델(LLM) 에이전트가 단순 질의응답을 넘어 파일시스템 변이, 컴파일, 시스템 설정 제어까지 직접 수행하게 되면서 기존 범용 운영체제(OS) 위 셸 래퍼(Wrapper) 구조의 한계가 명확히 드러나고 있다 [1], [2]. 특히 외장 GPU가 없는 일반 DDR5 노트북 및 데스크톱(VRAM = 0 GB) 환경에서 상용 수준의 자율 에이전트를 24시간 상시 서비스로 운용하려면 세 가지 구조적 장벽을 동시에 해결해야 한다.
+대규모 멀티모달 언어 모델과 희소 Mixture-of-Experts(MoE) 에이전트가 질의응답을 넘어 저장소 편집, 데스크톱 GUI 제어, 다중 에이전트 협업을 상시 수행하면서 로컬 컴퓨팅 스택의 구조적 한계가 드러나고 있다 [1], [2]. 현재 널리 쓰이는 GPU 추론 서버(Inference Server)나 사용자 공간 셸 래퍼(Shell Wrapper)는 모델을 프로세스 하나로 띄우고 `sh -c`로 도구를 실행할 뿐, 메모리 주권·실시간 공존·결정론적 연산·원자적 복구를 운영체제 수준에서 보장하지 못한다. **추론 서버도, 셸 래퍼도 AI-Native 운영체제가 아니다.**
 
-첫 번째 장벽은 **메모리 대역폭 및 페이지 증폭(Page Amplification)**이다. 기존 추론 런타임은 가중치를 4 KB `mmap`으로 매핑하고 토큰당 수 GB의 4비트 양자화 가중치를 역양자화-누산(Dequantize-FMA) 방식으로 읽는다 [4], [5]. 이로 인해 4 KB 페이지 단위의 무작위 희소 접근이 발생하고 dTLB 미스와 DRAM 행(Row) 활성화 낭비가 겹쳐 DDR5 대역폭 포화 구간에서도 처리량이 `4–15 tok/s` 수준에 묶인다 [3], [7]. 또한 멀티턴 문맥이 누적될 때 KV-Prefix를 연속 페이지로 고정하지 못하면 턴마다 Prefill 재연산 비용이 폭증한다 [6].
+소비자급 워크스테이션(`0–48 GiB` VRAM, 대표적으로 `12 GiB` GPU + `31 GiB` RAM, `0 B` 스왑) 위에서 `Qwen/Qwen3.6-35B-A3B`(`40L×256E`, `30L Gated DeltaNet + 10L GQA`, `27L ViT`)급 모델을 기존 데스크톱 응용프로그램과 함께 상시 구동하려 할 때 네 가지 아키텍처 균열(Architectural Fractures)이 발생한다.
 
-두 번째 장벽은 **전경 사용자 응용프로그램과의 자원 경합(Foreground Contention)**이다. Linux PSI(Pressure Stall Information)의 일반 평균 지표인 `avg10`은 커널 내부에서 2초 주기로 갱신되므로 추론 데몬이 `avg10`을 폴링하면 사용자 입력이나 창 전환 직후 수백 밀리초 동안 CPU 및 메모리 경합이 방치된다. 아울러 16 GB 미만 호스트에서 수 GB의 HugePage를 무조건 고정(`mlock`)할 경우 웹 브라우저나 IDE 같은 기존 프로그램이 OOM(Out-Of-Memory) 위험에 노출된다.
+1. **단일 점유 메모리 모델과 데스크톱 공존 실패**: 기존 이종 오프로딩 엔진은 전담 GPU 서버를 가정하여 `10.3–11.5 GiB` VRAM을 정적으로 예약하고, 호스트 RAM 전체에 모델 파일을 매핑해 피크 RSS를 `21.5–25.5 GiB`까지 팽창시킨다 [3], [4]. 유휴 구간에도 VRAM을 반환하지 않으므로 Wayland 컴포지터, IDE, 브라우저, 게임 등 인간 사용자의 포그라운드 작업이 메모리 기아에 빠진다.
+2. **이종 계층 간 비결정론과 투기 디코딩 역전**: GPU 상주 전문가와 CPU 스트리밍 전문가가 혼합 실행될 때 부동소수점(`f32`) 덧셈은 결합법칙이 성립하지 않으므로 캐시 적중 순열에 따라 출력이 분기한다. 아울러 고정 깊이 $M$ 투기 디코딩은 고엔트로피 문맥($\alpha \to 0$)에서 검증 비용이 단일 토큰 생성 비용을 역전시켜 처리량을 오히려 떨어뜨린다 [5].
+3. **네트워크 노출 추론 엔진과 셸 래퍼 보안 붕괴**: HTTP/TLS 파서, 외부 소켓, 대형 텐서 추론 메모리, 그리고 `sh -c` 명령 실행기가 단일 신뢰 도메인에 혼재한다. 프롬프트 인젝션이나 스크린샷 내 악성 문자열 한 번이 곧바로 호스트 자격증명 유출과 임의 파일 파괴로 이어진다 [2], [6].
+4. **$10^4\text{–}10^5\times$ 시간 척도 단절과 연속 망각**: 멀티모달 추론은 `ms–s` 단위로 진행되지만 인간의 키보드·포인터 입력(`evdev`), PCIe DMA, 커널 `PSI` 압력, 2단계 WAL 롤백은 `us–ms` 단위의 반사 응답을 요구한다. 동시에 장기 기억을 위해 기본 모델 가중치를 직접 덮어쓰면 파국적 망각과 `> 16 GB/day` SSD TBW 소진이 발생한다.
 
-세 번째 장벽은 **에이전트 권한 분리와 비정상 종료 일관성(Fail-Closed Transactional Safety)**이다. 생성형 모델의 출력과 GUI·접근성 트리(AT-SPI2) 입력이 섞인 상태에서 자유 셸(`sh -c`) 호출이나 검증되지 않은 경로 조작을 허용하면 프롬프트 인젝션 한 번으로 호스트 시스템이 훼손된다 [2], [11]. 반면 커널(`Ring 0`) 내부에 LLM 추론기를 직접 탑재하면 SIMD 부동소수점·모델 파서 결함이 곧장 커널 패닉으로 이어지고 신규 베어메탈 OS 커널을 도입하면 기존 리눅스 바이너리 생태계와의 호환성이 단절된다 [14].
+본 논문은 표준 Ubuntu 24.04.5+ 리눅스 커널(`MADV_HUGEPAGE`, `PSI`, `Landlock`, `openat2`, `evdev`, `O_DIRECT`) 위에 기존 리눅스 응용 생태계를 `0%` 정상 상태 오버헤드로 보존하면서 네 균열을 수직 공동 설계로 해결한 **HPE-BrainOS (DAEHAN v3.6.0)** 아키텍처를 제시한다. 본 논문의 핵심 아키텍처 기여는 네 가지다.
 
-본 연구는 커널과 사용자 공간의 경계를 재설계하여 성능·안정성·호환성을 동시에 만족하는 **DAEHAN** (`D`eterministic `A`gent `E`ngine on `H`ugePage-`A`ligned `N`ative-CPU) 런타임을 제시한다. 본 논문의 핵심 기여는 네 가지로 요약된다.
-
-1. **Option A 이중 데몬(`daehand` / `daehan-gated`) 및 100% 레거시 공존 아키텍처**: 추론 엔진과 보안·트랜잭션 게이트를 Ring 3 내에서 권한 분리하고 일반 사용자 프로세스는 AI용 `Landlock` 격리 외부에서 `0%` 정상 상태 오버헤드로 실행되도록 보장한다.
-2. **통합 제1원리 수리 모델(Propositions 1–4)**: 2 MB Slab 대 4 KB 포아송 읽기 증폭, L3 캐시 스필오버를 반영한 4점 Ridge 투기 폭 `K*`, `10 ms` PSI `total=` 차분 폐루프의 M/M/1/PS `p99` 상한, 문법 제약(CFG) 및 오염 격자(`TaintTag`) 기반 2단계 WAL 복구를 정식화한다.
-3. **무의존성 6-Crate Rust 1.99.0 + AVX2 `i16`-분할 LUT 구현**: 외부 crates.io 의존성 `0`개, 6개 중 5개 크레이트 `#![forbid(unsafe_code)]`, 32-벡터 골든 등가성(`max_abs_err = 4.32e-10`), `10,000`스텝 힙 할당 `0 B`를 달성한다.
-4. **SHA-256 사전등록 실증 및 WSL2 커널 검증**: 16시드 통계 검증(`10/10 PASS`), Ryzen 9 6900HX 실물 AVX2/Slab 측정, WSL2 Linux `6.18.33.2`의 `Landlock` ABI v7·`openat2`·`SIGKILL` WAL 복구를 재현 가능 형태로 검증한다.
-
----
-
-## II. 배경 및 시스템 문제 정의 (Background & Problem Formulation)
-
-### A. Zero-VRAM DDR5 CPU 추론의 물리적 병목
-
-외장 GPU가 없는 x86-64 PC의 대표적 제약은 연산량(`GFLOP/s`)보다 메모리 서브시스템(`DRAM GB/s` + `TLB` + `L3` 용량)에서 먼저 발생한다. DDR5 듀얼 채널의 이론 대역폭(`56–78 GB/s`) 하에서 4비트 양자화 가중치를 비군집 `4 KB` 페이지에 걸쳐 임의로 읽으면 $k$개의 활성 가중치 블록이 $M$개 페이지에 분산될 때 실제 터치되는 페이지 비율은 포아송 근사 $1 - (1 - 1/M)^k$를 따른다. 예를 들어 $40\%$ 희소 활성도에서도 4 KB 페이지 단위 접근 시 $77\%$ 이상의 페이지가 적재되어 대역폭 이점이 급감한다.
-
-이와 대조적으로 BitNet `b1.58` 계열 삼진 가중치 $\{-1, 0, +1\}$은 곱셈 없이 부호 가산·감산만으로 행렬-벡터 곱(GEMV)을 수행할 수 있다 [3], [7]. 그러나 가중치를 `2 MB` 연속 페이지(`.daehan-slab`)에 정렬하고 `AVX2` `_mm256_shuffle_epi8`(`vpshufb`) 룩업 테이블로 구현할 때 두 가지 함정이 존재한다. 첫째, 4개 삼진 가중치를 묶은 LUT 합산 범위는 $4 \times [-128, +127] = [-512, +508]$이므로 부호 있는 `i8` 레지스터에 저장하면 포화/래핑 오버플로우가 발생한다. 둘째, 스펙을 무시하고 16 MiB L3 캐시 호스트에 32 MB 초안 모델(Draft)과 핫 뉴런(Hot Neuron)을 상주시키면 L3 순환 축출 스래싱(Thrashing)이 일어난다.
-
-### B. Linux PSI 지연 및 트랜잭션 보안 위협 모델
-
-운영체제 측면의 첫 번째 결함은 스케줄링 시간 상수 불일치다. 포그라운드 GUI·컴파일 응답 SLA(`<= 50 ms`)를 지키려면 추론 데몬이 `<= 25 ms` 내에 스레드 폭과 투기 깊이를 줄여야 하지만 커널 `PSI avg10`은 `2 s` 창 평활치이므로 즉각 양보가 원리적으로 불가능하다. 두 번째 결함은 에이전트 위협 모델이다. 본 연구는 **Linux 커널(v6.8+/v6.18+), `systemd` PID 1, 및 관리자 승인 소켓(`/run/daehan-gate/approve.sock`)**만 신뢰 경계(TCB)로 가정한다. 반면 모델 추론 출력, 사용자 프롬프트 텍스트, `AT-SPI2` UI 스크래핑 결과, 추론 데몬 `daehand`의 메모리 상태는 잠재적으로 손상되거나 오염(`TaintTag::Tainted`)될 수 있는 비신뢰 영역으로 간주한다. 공격자는 다음 네 경로를 노린다.
-
-1. 메타문자·인자 주입을 통한 임의 셸(`sh -c`) 또는 금지 바이너리 실행.
-2. 심볼릭 링크(`symlink`), 상위 경로(`..`), `/proc/self/fd` 매직 링크를 이용한 샌드박스 탈출(TOCTOU).
-3. 오염된 UI 텍스트를 이용해 에이전트 스스로 고위험 상태 변경(Tier 2/3)을 승인하는 자기 승인 스푸핑.
-4. 파일 다수 생성/수정 도중 전원 차단 또는 `SIGKILL`에 의한 부분 손상 및 스냅샷 누적 고갈(`ENOSPC`).
+- **3-평면 에어갭 토폴로지와 무의존성 4계층 `7-Crate` DAG**: 네트워크·멀티방언 게이트웨이·L4 앱(`Plane 1: daehanctl`), `0 std::net` 이종 추론(`Plane 2: daehand`), `#![forbid(unsafe_code)]` 척수 보안·롤백 게이트(`Plane 3: daehan-gated`)를 외부 크레이트 `0`개와 `5/7` 무-`unsafe` 격리 구조로 분리하였다.
+- **단일 통합 `W4` 이종 추론 엔진과 결정론적 데이터플로우**: `DHHOT002` v3 트렁크, `DHSLAB02` `2 MiB` SuperSlab(`ReadOnlyFileMmap` 웜 예산), `DHPLE001` 유계 `O_DIRECT`, `NativeCpuSimd`(`AVX-512 VBMI+VNNI`/`AVX2`/`Scalar`) 콜드 풀, `Planar RHT_INT8` `32K` KV, `Q24.40` `0`-ULP 누산, `0`-Spill(`<= 128`-reg) Fused PTX 및 온라인 비용비 `M ∈ {1,2,4}` 투기를 단일 `UnifiedComposableEngine`에 통합하였다.
+- **두뇌 항상성·기억 기관 폐루프**: `10 ms` (`< 2 us`, `0` `exp()`) 4-큐 Lyapunov 내분비 제어기, 비례 탄력 VRAM 바닥($F_t \ge \mathrm{max}(0.12 V_{\mathrm{total}}, 768\text{ MiB})$), 2단계 GPU 수면 FSM(`P8` `14.93 W` vs `DeepSleep` + `P0` 킥), 티어드 `O_DIRECT` 해마 및 `DHSLEEP1` Layer-39 영공간 무드리프트 수면 통합을 설계하였다.
+- **척수 반사 보안 게이트와 10대 선행 시스템 심층 비교**: 무셸 `SafeExecSpec` CFG, 단조 `TaintLattice`, 분리 소켓 `HMAC-SHA256`, 비-`seat0` `VirtWayland`, `0.190 ms` `evdev` 선점, `20.6–31.0 ms` 2단계 `TxJournal` WAL을 구현하고, `10`개 대표 추론·서빙·에이전트 OS 대비 구조적 차별점과 동등 하드웨어 실기 검증 결과를 제시한다.
 
 ---
 
-## III. 제1원리 수리 모델 및 불변 명제 (First-Principles Theory)
+## II. 아키텍처 설계 원칙, 4계층 `7-Crate` DAG 및 3-평면 에어갭 토폴로지
 
-본 절에서는 DAEHAN 런타임의 모든 설계 상수를 결정론적으로 도출하는 4대 수리 명제를 정의한다.
+### A. 구조적 단순성, 타협 없는 기술 깊이
 
-```proposition
-title: 명제 1 (2 MB Slab 정렬과 L3 클램프 통합 ETPOT 방정식)
-무 VRAM 호스트에서 KV-Prefix 적중률 r_hit, 문맥 길이 S_ctx, 투기 깊이 K가 주어질 때 유효 토큰당 지연(ETPOT)은 식 (1)과 같으며 L3 용량 초과분 ΔB_spill > 0 시 DRAM 스필오버 페널티가 단조 가산된다.
+HPE-BrainOS는 **"구조적 단순성, 타협 없는 기술 깊이(Structural Simplicity, Uncompromised Technical Depth)"**를 최상위 설계 규칙으로 삼는다. 구조 측면에서는 중복 포맷·이중 심(Shim)·다중 추론기 파편화를 배제하고, 단일 통합 `4-bit`(`IQ4_XS`/`Q4_K`) `W4` 표현 아래 `DHHOT002` v3(GPU 핫 트렁크), `DHSLAB02`(`40`-슬롯/`64 MiB` 청크 및 `2 MiB` 정렬 읽기 전용 콜드 전문가 SuperSlab), `DHVIS001`(`27L ViT`), `DHPLE001`(유계 `O_DIRECT` PLE), 그리고 직교 `DHSLEEP1`(`Gen A/B` Layer-39 수면 뱅크)의 단일 경로 불변 바이너리 체계를 유지한다. 또한 L1/L2 핵심 크레이트는 L4 앱(`Solace`, `VLM`)에 대한 결합을 `0`건으로 유지하여 중립적 OS 코어 계약을 보존한다.
+
+반면 기술 깊이에서는 하드웨어 친화성과 수리적 엄밀성을 일절 타협하지 않는다. 전체 워크스페이스는 **외부 `crates.io` 의존성 `0`개**(`0` `rustls`/`tokio`/`axum`/`llguidance`/`image`)로 공급망 공격 표면을 제거하고, `7`개 크레이트 중 `5`개에 컴파일러 수준의 `#![forbid(unsafe_code)]`를 강제한다. `unsafe` 코드는 오직 `daehan-slab`(SIMD/HugePage/mmap)과 `daehan-cortex-gpu`(CUDA Driver/PTX Pinned-DMA)의 화이트리스트 파일 내부에만 이중 격리(Dual Unsafe Quarantine)된다.
+
+단일 바이너리 이식성과 무중단 안전성을 위해 다섯 개 축의 **Fail-Closed 폴백 사다리(Fallback Ladders)**를 아키텍처에 내장하였다.
+- **Compute**: `NVIDIA CUDA Heterogeneous W4` $\to$ 비-NVIDIA 호스트의 검증된 비자기루프 `LocalCompanionBackend` $\to$ `NativeCpuSimd` (`AVX-512 VBMI+VNNI` / `AVX2` / `NEON` / `Scalar` 비트정확 `Q24.40` `4-bit`).
+- **Memory**: `MADV_HUGEPAGE` `2 MiB` `MAP_SHARED` $\to$ `64 B`-정렬 `4 KB` 페이지.
+- **Hippocampus**: `PARTLABEL=daehan-hippocampus` 원시 NVMe 파티션 $\to$ `FS_NOCOW_FL == true` 검증 완료 `O_DIRECT` `NocowFileArena` $\to$ `VolatileRamOnly` (미검증 버퍼링 Btrfs `pwrite` 금지).
+- **Display**: `Wayland` $\to$ `X11` $\to$ `Headless []` (블라인드 포인터 조작 차단).
+- **Routing**: `CloudProviderAdapter` $\to$ `< 5 ms` `ProviderCircuitBreaker` 로컬 `daehand` 폴백 (`UntrustedRead` 시 즉시 로컬 강제 고정).
+
+### B. 4계층 `7-Crate` 단방향 의존성 DAG
+
+표 I은 정적 아키텍처 검사로 강제되는 `4-Layer 7-Crate` 단방향 의존성 DAG와 각 크레이트의 신뢰·네트워크·`unsafe` 경계를 요약한다. 의존성은 오직 상위 계층에서 하위 계층(L4 $\to$ L3 $\to$ L2 $\to$ L1)으로만 흐르며, L1(`daehan-contract`)과 L2(`daehan-core`)는 OS 시스콜, 파일·소켓 I/O 및 C/CUDA FFI 임포트가 `0`건인 순수 기능 코어(Functional Core)로 격리된다.
+
+<!-- table: HPE-BrainOS (DAEHAN v3.6.0) 4계층 7-Crate 단방향 의존성 DAG 및 신뢰·에어갭 경계 (외부 크레이트 0개, 5/7 forbid(unsafe_code)) | label=표 I. | span=all -->
+| 계층 | 크레이트 (`Crate`) | 소속 평면 | `unsafe` 경계 | `std::net` | 주요 바이너리 포맷 및 핵심 아키텍처 불변 계약 |
+|---|---|---|---|---|---|
+| **L1** | `daehan-contract` | 공용 계약 | `No unsafe` | `0` | `DHHOT002` v3, `DHSLAB02`, `DHVIS001`, `DHPLE001`, `DHSENS02`, `DHSLEEP1`, `DHFR`/`DHST`, `HostProfile`, `TaintLevel`, `CRC32C`/`HMAC` (`0` OS/FFI) |
+| **L2** | `daehan-core` | Plane 2 코어 | `No unsafe` | `0` | `rht_math`, `Q24.40`, `16K PromptLookup`, `M∈{1,2,4}` EMA, `10 ms` Lyapunov, `image_codec`(`PNG`/`BMP`), `tool_call_codec`, `OutboundLeakGuard` (`0` OS/FFI) |
+| **L3** | `daehan-slab` | Plane 2 어댑터 | **격리 `unsafe`** | `0` | `ReadOnlyFileMmap`(`DHSLAB02` `2 MiB` + `posix_fadvise`), `fp8_stream`(`F8_E4M3`), `DHSENS02` 16-슬롯 링, `DHPLE001` `O_DIRECT`, `DHSLEEP1` `Gen A/B`, `NativeCpuSimd` `Q24.40` |
+| **L3** | `daehan-cortex-gpu` | Plane 2 어댑터 | **격리 `unsafe`** | `0` | `HotCortexPort`, `W4` 트렁크 + `40`-슬롯/`64 MiB` `GpuVqExpertCache`, `hot_kernels::{rht_kv, fused_epilogue, gpu_sampler}` (`0`-Spill `<=128`-reg), `27L ViT`, `P0` 킥 |
+| **L3** | `daehan-gate` | Plane 3 척수 | `No unsafe` | `0` | `daehan-gated` 바이너리/라이브러리, `SafeExecSpec` CFG, `TaintLattice`, `approve.sock` `HMAC-SHA256`, `Landlock`+`openat2`, `VirtWayland`/`evdev` `<10 ms`, 2단계 WAL |
+| **L4** | `daehand` | Plane 2 데몬 | `No unsafe` | `0` | 비특권 에어갭 추론 데몬(`RestrictAddressFamilies=AF_UNIX`), `32K UnifiedComposableEngine`, `SharedIpcRing`, 티어드 `O_DIRECT` 해마, `DHSLEEP1` 오케스트레이션 |
+| **L4** | `daehanctl` | Plane 1 컨트롤 | `No unsafe` | **유일 허용** | 3-경로 통합 HTTP/SSE·`MCP`, `GatewayAdmissionControl`/`Drain`, `CascadeRouter`, `CurlSubprocessTransport`, `@cli` 브리지, 5-Agent 커넥터, L4 `apps/{solace,vlm}` |
+
+### C. 3-평면 에어갭 및 두뇌 기관형 폐루프 토폴로지
+
+HPE-BrainOS의 주 분해 축은 **신뢰·장애·시간 척도 경계(Trust, Failure & Timing Boundary)**다. 외부 네트워크와 앱 프로토콜은 `Plane 1(daehanctl)`에 가두고, 모델 가중치와 KV·해마 상태를 보유한 `Plane 2(daehand)`는 `RestrictAddressFamilies=AF_UNIX`와 `0 std::net`으로 네트워크로부터 완전히 에어갭 분리한다. 물리 자원 변이와 좌석 제어는 `#![forbid(unsafe_code)]`로 작성된 `Plane 3(daehan-gated)`가 전담함으로써 추론기 손상 시에도 커널 안정성과 호스트 파일·자격증명을 보존한다.
+
+설계 과정에서 별도의 제3 특권 GUI 데몬을 분리하는 대안은 기각하였다. 파일시스템 트랜잭션 롤백(`TxJournal`)과 GUI 자식 프로세스 강제 종료가 서로 다른 데몬으로 나뉘면 스플릿-브레인(Split-Brain) IPC 경합으로 인해 롤백 도중 잔여 프로세스가 파일 트리를 다시 오염시킬 수 있기 때문이다. 대신 Plane 1과 Plane 2 사이는 `CRC32C`로 보호되는 `<= 4 MiB` 프레이밍 링(`/run/daehan/ipc.ring`, `DHFR`/`DHST`)과 디스크 기록 `0 B`의 `16`-슬롯 volatile `tmpfs` 감각 링(`/run/daehan/sensory.ring`, `DHSENS02`)으로만 연결하고, Plane 3은 단일 무-`unsafe` 프로세스 안에서 권한 검증·좌석 선점·WAL 원복을 원자적으로 완결한다. 그림 1은 세 평면과 두뇌 기관형 제어 루프 사이의 전체 데이터플로우 및 제어플로우를 나타낸다.
+
+```raw-svg
+<!-- caption: HPE-BrainOS (DAEHAN v3.6.0) 3-평면 에어갭 분리 및 두뇌 기관형 폐루프 아키텍처(①–⑥). Plane 1(daehanctl)이 멀티방언 인그레스와 L4 앱(Solace/VLM)을 호스팅하고, 락프리 SHM 링(DHFR/DHST)과 tmpfs DHSENS02 경계(②) 너머의 0 std::net Plane 2(daehand)가 27L ViT·UnifiedComposableEngine W4·10 ms 내분비 제어·티어드 해마·DHSLEEP1(③–④)을 구동하며, #![forbid(unsafe_code)] Plane 3(daehan-gated)가 분리 소켓 HMAC·Landlock·VirtWayland/evdev 선점 및 2단계 WAL(⑤–⑥)을 집행한다. -->
+<!-- span: all -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 326" width="100%" height="auto" style="display:block;font-family:'APR-Sans-KR','Malgun Gothic',sans-serif;">
+  <defs>
+    <marker id="f1-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="f1-arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.0" markerHeight="5.0" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#444444"/>
+    </marker>
+  </defs>
+
+  <!-- Plane 1: daehanctl -->
+  <rect x="6" y="8" width="186" height="222" fill="#ffffff" stroke="#111111" stroke-width="1.15"/>
+  <rect x="6" y="8" width="186" height="20" fill="#e6e6e6" stroke="#111111" stroke-width="1.15"/>
+  <text x="99" y="21" font-size="7.3" font-weight="700" text-anchor="middle" fill="#000000">PLANE 1 · daehanctl (Control)</text>
+
+  <rect x="13" y="34" width="172" height="78" fill="#ffffff" stroke="#333333" stroke-width="0.9"/>
+  <text x="99" y="47" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">① Multi-Dialect &amp; 5-Agent Harness</text>
+  <text x="99" y="61" font-size="6.4" text-anchor="middle" fill="#111111">/v1/{chat,messages,responses} · MCP</text>
+  <text x="99" y="75" font-size="6.4" text-anchor="middle" fill="#111111">GatewayAdmissionControl (FIFO, Drain)</text>
+  <text x="99" y="89" font-size="6.3" text-anchor="middle" fill="#222222">CascadeRouter + OutboundLeakGuard</text>
+  <text x="99" y="103" font-size="6.2" text-anchor="middle" fill="#333333">Antigravity·OpenCode·Codex·Herdr·Orca</text>
+
+  <rect x="13" y="118" width="172" height="54" fill="#f5f5f5" stroke="#444444" stroke-width="0.9"/>
+  <text x="99" y="131" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">L4 Isolated Apps (Solace &amp; VLM)</text>
+  <text x="99" y="145" font-size="6.4" text-anchor="middle" fill="#222222">Solace v3.6 (GTK4/GTK3 · 400 Pw-Deny)</text>
+  <text x="99" y="159" font-size="6.4" text-anchor="middle" fill="#222222">Pure-Rust PNG/BMP · [0..1000] VLM</text>
+
+  <rect x="13" y="178" width="172" height="45" fill="#ffffff" stroke="#555555" stroke-width="0.85" stroke-dasharray="3,2"/>
+  <text x="99" y="191" font-size="6.7" font-weight="700" text-anchor="middle" fill="#000000">Zero-Crate Egress &amp; @cli Bridge</text>
+  <text x="99" y="205" font-size="6.2" text-anchor="middle" fill="#333333">CurlSubprocess (--http1.1 -N) · CB &lt;5ms</text>
+  <text x="99" y="217" font-size="6.1" text-anchor="middle" fill="#444444">Only Plane Permitted std::net Access</text>
+
+  <!-- Air-Gap Wall & ② IPC / Sensory Boundary -->
+  <line x1="224" y1="8" x2="224" y2="27" stroke="#111111" stroke-width="1.2" stroke-dasharray="3.5,2.5"/>
+  <rect x="199" y="28" width="50" height="28" fill="#ffffff" stroke="#111111" stroke-width="0.9" stroke-dasharray="2.5,1.5"/>
+  <text x="224" y="40" font-size="6.3" font-weight="700" text-anchor="middle" fill="#000000">AIR-GAP</text>
+  <text x="224" y="51" font-size="6.1" text-anchor="middle" fill="#222222">0 std::net</text>
+  <line x1="224" y1="56" x2="224" y2="66" stroke="#111111" stroke-width="1.2" stroke-dasharray="3.5,2.5"/>
+
+  <rect x="198" y="67" width="52" height="66" fill="#1a1a1a" stroke="#000000" stroke-width="1.0"/>
+  <text x="224" y="81" font-size="6.8" font-weight="700" text-anchor="middle" fill="#ffffff">② IPC Ring</text>
+  <text x="224" y="95" font-size="6.2" text-anchor="middle" fill="#f0f0f0">DHFR/DHST</text>
+  <text x="224" y="108" font-size="6.2" text-anchor="middle" fill="#dddddd">&lt;=4 MiB</text>
+  <text x="224" y="121" font-size="6.1" text-anchor="middle" fill="#dddddd">CRC32C</text>
+
+  <rect x="198" y="142" width="52" height="66" fill="#e8e8e8" stroke="#111111" stroke-width="0.95"/>
+  <text x="224" y="156" font-size="6.7" font-weight="700" text-anchor="middle" fill="#000000">DHSENS02</text>
+  <text x="224" y="170" font-size="6.1" text-anchor="middle" fill="#111111">16-Slot</text>
+  <text x="224" y="183" font-size="6.1" text-anchor="middle" fill="#111111">sensory://</text>
+  <text x="224" y="196" font-size="6.0" text-anchor="middle" fill="#333333">tmpfs 0-Disk</text>
+  <line x1="224" y1="208" x2="224" y2="230" stroke="#111111" stroke-width="1.2" stroke-dasharray="3.5,2.5"/>
+
+  <!-- Arrows Plane 1 <-> ② <-> Plane 2 -->
+  <line x1="185" y1="100" x2="197" y2="100" stroke="#111111" stroke-width="1.15" marker-end="url(#f1-arr)"/>
+  <line x1="250" y1="100" x2="258" y2="100" stroke="#111111" stroke-width="1.15" marker-end="url(#f1-arr)"/>
+  <line x1="185" y1="175" x2="197" y2="175" stroke="#111111" stroke-width="1.15" marker-end="url(#f1-arr)"/>
+  <line x1="250" y1="175" x2="258" y2="175" stroke="#111111" stroke-width="1.15" marker-end="url(#f1-arr)"/>
+
+  <!-- Plane 2: daehand -->
+  <rect x="259" y="8" width="290" height="222" fill="#ffffff" stroke="#111111" stroke-width="1.25"/>
+  <rect x="259" y="8" width="290" height="20" fill="#1a1a1a" stroke="#111111" stroke-width="1.25"/>
+  <text x="404" y="21" font-size="7.3" font-weight="700" text-anchor="middle" fill="#ffffff">PLANE 2 · daehand (0 std::net Brain-Organelle Compute)</text>
+
+  <rect x="267" y="34" width="274" height="86" fill="#ffffff" stroke="#111111" stroke-width="1.0"/>
+  <text x="404" y="47" font-size="7.1" font-weight="700" text-anchor="middle" fill="#000000">③ UnifiedComposableEngine W4 (Cortex-GPU + Slab)</text>
+  <text x="404" y="61" font-size="6.4" text-anchor="middle" fill="#111111">Batched 27L ViT (3D MRoPE)  -&gt;  30L Gated DeltaNet O(1)</text>
+  <text x="404" y="75" font-size="6.4" text-anchor="middle" fill="#111111">10L GQA Planar RHT_INT8 32K KV (1.0156 B/dim, ~165 MiB)</text>
+  <text x="404" y="89" font-size="6.4" text-anchor="middle" fill="#111111">Q24.40 0-ULP MoE  |  0-Spill (&lt;=128-Reg) PTX  |  GPU Sampler</text>
+  <text x="404" y="103" font-size="6.3" text-anchor="middle" fill="#222222">Online M in {1,2,4} EMA + 16K Lookup + 1L MTP + NativeCpuSimd</text>
+  <text x="404" y="115" font-size="6.2" text-anchor="middle" fill="#333333">DHSLAB02 ReadOnlyFileMmap + F8_E4M3 + DHPLE001 (&lt;=2 GiB)</text>
+
+  <rect x="267" y="126" width="133" height="96" fill="#f5f5f5" stroke="#333333" stroke-width="0.9"/>
+  <text x="333.5" y="140" font-size="6.8" font-weight="700" text-anchor="middle" fill="#000000">④ Endocrine &amp; Sleep</text>
+  <text x="333.5" y="155" font-size="6.2" text-anchor="middle" fill="#111111">10 ms 4-Q Lyapunov (&lt;2 us)</text>
+  <text x="333.5" y="169" font-size="6.2" text-anchor="middle" fill="#111111">Clamp (3, 1, 0.85, 0)</text>
+  <text x="333.5" y="183" font-size="6.2" text-anchor="middle" fill="#111111">64 MiB Elastic (&gt;=12% Free)</text>
+  <text x="333.5" y="197" font-size="6.2" text-anchor="middle" fill="#222222">P8 14.93W / DeepSleep</text>
+  <text x="333.5" y="211" font-size="6.1" text-anchor="middle" fill="#333333">1-Block PTX P0 Wake Kick</text>
+
+  <rect x="408" y="126" width="133" height="96" fill="#efefef" stroke="#333333" stroke-width="0.9"/>
+  <text x="474.5" y="140" font-size="6.8" font-weight="700" text-anchor="middle" fill="#000000">Hippocampus &amp; DHSLEEP1</text>
+  <text x="474.5" y="155" font-size="6.2" text-anchor="middle" fill="#111111">Raw NVMe -&gt; FS_NOCOW</text>
+  <text x="474.5" y="169" font-size="6.2" text-anchor="middle" fill="#111111">-&gt; VolatileRamOnly</text>
+  <text x="474.5" y="183" font-size="6.2" text-anchor="middle" fill="#111111">TBW &lt;=16 GB/d · 0 Untrusted</text>
+  <text x="474.5" y="197" font-size="6.2" text-anchor="middle" fill="#222222">Layer-39 Null-Space Gen A/B</text>
+  <text x="474.5" y="211" font-size="6.1" text-anchor="middle" fill="#333333">0.0 KV Drift · 0.0 Anchor Int.</text>
+
+  <!-- Arrow Plane 2 -> Plane 3 -->
+  <line x1="549" y1="100" x2="565" y2="100" stroke="#111111" stroke-width="1.2" marker-end="url(#f1-arr)"/>
+
+  <!-- Plane 3: daehan-gated -->
+  <rect x="566" y="8" width="188" height="222" fill="#ffffff" stroke="#111111" stroke-width="1.15"/>
+  <rect x="566" y="8" width="188" height="20" fill="#e6e6e6" stroke="#111111" stroke-width="1.15"/>
+  <text x="660" y="21" font-size="7.2" font-weight="700" text-anchor="middle" fill="#000000">PLANE 3 · daehan-gated (No unsafe)</text>
+
+  <rect x="573" y="34" width="174" height="122" fill="#ffffff" stroke="#111111" stroke-width="1.0"/>
+  <text x="660" y="47" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">⑤ Spinal Reflex &amp; Security Gate</text>
+  <text x="660" y="61" font-size="6.3" text-anchor="middle" fill="#111111">agent.sock / approve.sock HMAC-SHA256</text>
+  <text x="660" y="75" font-size="6.3" text-anchor="middle" fill="#111111">SafeExecSpec CFG (Pr[execve(sh)]=0)</text>
+  <text x="660" y="89" font-size="6.3" text-anchor="middle" fill="#111111">Monotone TaintLattice Enforcement</text>
+  <text x="660" y="103" font-size="6.3" text-anchor="middle" fill="#111111">Landlock v4-v7 + openat2(437)</text>
+  <text x="660" y="117" font-size="6.3" text-anchor="middle" fill="#111111">VirtWayland / seat0 0.190 ms evdev</text>
+  <text x="660" y="131" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">2-Phase TxJournal WAL (&lt;240 ms)</text>
+  <text x="660" y="145" font-size="6.2" text-anchor="middle" fill="#333333">20.6-31.0 ms Rollback + Teardown</text>
+
+  <rect x="573" y="162" width="174" height="60" fill="#f5f5f5" stroke="#444444" stroke-width="0.9" stroke-dasharray="3,2"/>
+  <text x="660" y="177" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">Host Ubuntu 24.04.5+ Kernel</text>
+  <text x="660" y="192" font-size="6.3" text-anchor="middle" fill="#222222">Human Legacy Apps Outside Landlock</text>
+  <text x="660" y="207" font-size="6.3" text-anchor="middle" fill="#222222">0% Steady-State Interference</text>
+
+  <!-- ⑥ Bottom Closed-Loop Telemetry & Feedback Bus -->
+  <rect x="6" y="248" width="748" height="70" fill="#f7f7f7" stroke="#111111" stroke-width="1.0"/>
+  <text x="380" y="263" font-size="7.3" font-weight="700" text-anchor="middle" fill="#000000">⑥ Closed-Loop Sensing, Preemption &amp; Consolidation Feedback Bus</text>
+  <text x="380" y="279" font-size="6.5" text-anchor="middle" fill="#111111">[PSI / VRAM / Thermal 10 ms] -&gt; Endocrine Solver -&gt; Elastic 64 MiB Chunk Reclaim &amp; Speculation Depth M Clamp</text>
+  <text x="380" y="294" font-size="6.5" text-anchor="middle" fill="#111111">[Physical evdev Interrupt] -&gt; seat0 EV_KEY=0 Release (0.190 ms)  |  [TxJournal Rollback] -&gt; FailureEpisodeRecord -&gt; Hippocampus</text>
+  <text x="380" y="309" font-size="6.4" text-anchor="middle" fill="#333333">[Idle + Thermal Safe Window] -&gt; DHSLEEP1 Layer-39 Orthogonal Projection (Gen A/B Atomic Flip) -&gt; Zero-Drift Online Policy Update</text>
+
+  <!-- Vertical Feedback Arrows -->
+  <line x1="99" y1="230" x2="99" y2="247" stroke="#444444" stroke-width="1.0" stroke-dasharray="3,2" marker-end="url(#f1-arr-g)"/>
+  <line x1="333" y1="248" x2="333" y2="231" stroke="#111111" stroke-width="1.2" marker-end="url(#f1-arr)"/>
+  <line x1="474" y1="248" x2="474" y2="231" stroke="#111111" stroke-width="1.2" marker-end="url(#f1-arr)"/>
+  <line x1="660" y1="230" x2="660" y2="247" stroke="#111111" stroke-width="1.15" marker-end="url(#f1-arr)"/>
+</svg>
 ```
 
-$$
-\text{ETPOT}(S_{\text{ctx}}, r_{\text{hit}}, K) = \frac{(1 - r_{\text{hit}}) T_{\text{prefill}}(S_{\text{ctx}}) + r_{\text{hit}} T_{\text{kv}}(S_{\text{ctx}})}{N_{\text{gen}}} + \frac{T_{\text{step}}(K, S_{\text{ctx}}) + \Delta T_{L3}(\Delta B_{\text{spill}})}{\tau(K, \alpha)} \tag{1}
-$$
+그림 1의 6단계 폐루프 데이터플로우 및 제어플로우는 다음과 같이 순환한다.
 
-여기서 $\Delta B_{\text{spill}} = \max(0,\, W_{\text{draft}} + W_{\text{hot}} + W_{\text{lut}} - \eta C_{L3})$이며 $\eta \approx 0.65$는 OS 공유 L3 실효 점유 한계 계수다. 따라서 `16 MiB` L3(`Profile-L`)에서는 `Draft + Hot <= 5.15 MiB` 클램프를 강제하여 캐시 스필오버를 0으로 억제한다.
-
-```proposition
-title: 명제 2 (유계 투기 수용 길이 및 4점 Ridge K* 최적 제어)
-토큰 단위 초안 수용률 α ∈ [0, 1) 하에서 단계당 기대 수용 토큰 수 τ(K, α)는 등비급수 상한 K를 넘지 않으며 최적 투기 폭 K*는 CPU 연산 천장과 메모리 대역폭 천장의 교차점에서 정해진다.
-```
-
-$$
-\tau(K, \alpha) = \sum_{i=0}^{K-1} \alpha^i = \frac{1 - \alpha^K}{1 - \alpha} \le K, \qquad K^* = \arg\min_{K \in \{1,2,3,4\}} \frac{T_{\text{draft}}(K) + T_{\text{verify}}(K)}{\tau(K, \alpha)} \tag{2}
-$$
-
-식 (2)의 정확 4점 최소화는 $\alpha < 0.52$ 영역에서 $K^* = 1$을 선택하여 오답 초안 검증에 낭비되는 CPU 연산 비용을 자동 차단한다. 반면 $K=16$ 고정 투기는 $\tau$ 증가폭이 포화한 상태에서 검증 부하만 키우므로 디코드 효율이 역전된다.
-
-```proposition
-title: 명제 3 (10 ms PSI total= 차분 양보 및 M/M/1/PS 전경 p99 상한)
-커널 /proc/pressure/{cpu,memory}의 단조 증가 마이크로초 카운터 total(t)를 Δt = 10 ms 간격으로 차분하면 PSI avg10의 2초 지연을 우회할 수 있으며 전경 작업의 99백분위 응답 지연은 M/M/1/PS 경계에 의해 상한이 보장된다.
-```
-
-$$
-\Delta u_{\text{psi}}(t) = \frac{\text{total}(t) - \text{total}(t - \Delta t)}{\Delta t}, \qquad L_{p99}^{\text{fg}} = \frac{\ln(100) \cdot \bar{s}_{\text{fg}}}{1 - \rho_{\text{fg}} - \rho_{\text{bg}}(W(t), K^*(t))} \tag{3}
-$$
-
-부하 임계값(`cpu_some >= 25%` 또는 `mem_some >= 15%`) 초과 시 `daehand`는 `25.0 ms` 이내에 활성 워커 수를 반감하고 $K^*(t) \to 1$로 축소하며 진동 방지를 위해 `2,000 ms` 히스테리시스 유지 구간을 적용한다. 또한 물리 RAM `< 16 GB` 또는 가용 메모리 `< 35%` 환경에서는 `ElasticHugePagePolicy`가 `400 MB` 핵심 라우터만 고정 유지하고 대형 전문가 Slab은 즉시 커널 버디 할당자로 반납한다.
-
-```proposition
-title: 명제 4 (무셸 CFG 게이트, 단조 오염 격자 및 2단계 WAL 복구 복잡도)
-에이전트 실행 계층(daehan-gated)은 CFG 파싱 후 폐쇄형 열거형만 수락하며 오염 전파 격자와 2단계 Write-Ahead Log는 다음 불변식을 만족한다.
-```
-
-$$
-\tau_{\text{out}} = \tau_{\text{in}} \sqcup \tau_{\text{source}}, \qquad \Pr[\text{execve}(\text{sh})] = 0, \qquad T_{\text{rb}}^{\text{Btrfs}} = O(1), \; T_{\text{rb}}^{\text{ext4}} = O(N_{\text{files}}) \tag{4}
-$$
-
-여기서 `TaintTag` $\in \{\text{Untainted}, \text{LocalFile}, \text{Tainted}\}$는 단조 상승만 허용되며 `AtSpiQuery` 결과는 항상 `Tainted`로 승격된다. `Tainted` 상태의 Tier 2/3 변경 요청은 에이전트 소켓이 아닌 별도 관리자 소켓의 1회용 `HMAC-SHA256` 토큰(`session_id || action_sha256 || nonce`) 없이는 거부된다. 아울러 파일시스템 백엔드별 복구 복잡도를 엄밀히 분리하여 `Btrfs`/`ZFS` 서브볼륨 스왑은 $O(1)$ 상수 시간으로, `ext4` `AtomicCowDirDriver` 및 `AbsentCreated` 톰스톤 역해제는 $O(N_{\text{files}})$ 선형 시간으로 모델링한다.
+1. **단계 `①` (Plane 1 인그레스·정규화·감각 수집)**: 외부 에이전트, IDE, 로컬 앱(`Solace`, `VLM`)의 요청은 `daehanctl` 단일 HTTP/SSE/`MCP` 관문으로 유입되어 `GatewayAdmissionControl`의 FIFO 대기열과 `OutboundLeakGuard` 오염 검사를 통과한다. 화면·카메라 프레임은 순수 Rust 코덱으로 디코딩되어 `DHSENS02` 링 슬롯에 무복사 기록된다.
+2. **단계 `②` (에어갭 SHM 경계 통과)**: 직렬화된 추론 프레임은 `<= 4 MiB` `DHFR`/`DHST` 프레이밍과 `CRC32C` 검증을 거쳐 `/run/daehan/ipc.ring`을 통해 `daehand`로 전달되며, 시각 입력은 디스크 기록 `0 B`의 volatile `tmpfs` `/run/daehan/sensory.ring`(`sensory://<slot>`) 핸들로 참조된다.
+3. **단계 `③` (Plane 2 두뇌 기관 추론)**: 네트워크가 봉쇄된 `daehand`는 `27L ViT`, `30L Gated DeltaNet`, `10L GQA Planar RHT_INT8` `32K` KV, `Q24.40` `0`-ULP MoE 누산, 그리고 온라인 비용비 `M ∈ {1,2,4}` 투기를 `0 B` 핫루프 힙 할당으로 실행하여 진정한 토큰 단위 SSE 스트림과 `TurnTimingsReport`를 반환한다.
+4. **단계 `④` (항상성 내분비·수면 제어)**: 매 `10 ms`마다 `PSI`, VRAM, 열 센서 텔레메트리가 4-큐 Lyapunov 솔버에 입력되어 투기 폭·워커 스레드·`64 MiB` VRAM 청크 예산을 동적으로 조절하고, 유휴 시 `P8` 또는 `DPMS-Off DeepSleep`으로 전이한다.
+5. **단계 `⑤` (Plane 3 척수 반사 실행·롤백)**: 모델이 생성한 구조화 도구·GUI 명령은 `daehan-gated`의 `agent.sock`으로 전달되어 `SafeExecSpec` CFG, `TaintLattice`, 대역외 `approve.sock` `HMAC-SHA256`, `Landlock` + `openat2` 및 2단계 `TxJournal` WAL 보호 아래 집행된다.
+6. **단계 `⑥` (폐루프 피드백 및 수면 통합)**: `evdev` 인간 입력은 `0.190 ms` 만에 `seat0` 제어권을 회수하고, 실패한 트랜잭션은 롤백 직후 `FailureEpisodeRecord`를 티어드 `O_DIRECT` 해마에 적재한다. 호스트가 유휴·열 안정 상태에 진입하면 `DHSLEEP1`이 이를 `Layer-39` 영공간에 원자적으로 증류해 다음 세션의 추론 품질을 무드리프트로 향상시킨다.
 
 ---
 
-## IV. DAEHAN L0–L5 이중 데몬 아키텍처 및 레거시 앱 공존
+## III. Plane 1 (`daehanctl`): 멀티방언 컨트롤 플레인, 5-Agent 플릿 및 L4 멀티모달 앱 격리
 
-### A. Option A 이중 데몬 분할 설계
+### A. 단일 관문 3-경로 게이트웨이, 유출 가드 및 무크레이트 외부 전송
 
-DAEHAN은 단일 특권 프로세스 방식(Option B)을 배제하고 **Option A(Dual-Daemon Ring-3 Privilege & Fault Isolation)**를 채택하였다. 단일 데몬 구조에서는 가중치 SIMD 로더나 KV 캐시 포인터 연산이 `CAP_SYS_ADMIN` 스냅샷 권한과 동일 주소 공간에 놓여 추론 스레드 크래시 시 롤백 실행기까지 함께 소실되기 때문이다. 그림 1은 L0부터 L5까지 수직 일체화된 DAEHAN의 실행 및 격리 파이프라인을 보여준다.
+Plane 1(`daehanctl`)은 로컬호스트 HTTP/SSE 및 `MCP` 프로토콜을 종단하되, 아키텍처 파편화를 막기 위해 OpenAI 호환 `/v1/chat/completions` 및 `/v1/responses`, Anthropic 호환 `/v1/messages`, 그리고 `CARGO_PKG_VERSION`을 보고하는 JSON-RPC 2.0 `mcp-serve`를 단일 `openai_wire.rs` 코덱과 단일 `GatewayAdmissionControl` 뒤에 통합한다. 동시 다중 에이전트 요청이 몰려들 때 지연 폭주를 방지하기 위해 `--queue-timeout` 기반 FIFO 승인 큐와 무중단 `Drain` 상태를 집행하며, `/v1/health`, `/v1/harness/*`, `/v1/models/*` 엔드포인트와 정규화된 `OpenAiErrorCode`, 4-필드 `usage`(`cached_tokens`, `reasoning_tokens` 포함) 및 `TurnTimingsReport`를 노출한다.
+
+외부 클라우드 모델이 보조적으로 구성된 경우에도 주권과 프라이버시는 `CascadeRouter`와 중립적 `OutboundLeakGuard`로 보호된다. 문맥에 `UntrustedRead` 오염이 표기되었거나 `sensitive_input_active`(`REDACTED_INPUT_MASK`) 상태가 감지되면 `OutboundLeakGuard`는 외부 유출을 전면 차단하고 요청을 로컬 `daehand`로 고정(Clamp)한다. 외부 제공자 장애 시 `ProviderCircuitBreaker`는 **`< 5 ms`** 내에 로컬 `daehand`로 자동 페일오버한다. 모든 `https://` 호출은 외부 TLS/HTTP 크레이트 없이 `CurlSubprocessTransport`로 실행되며, 제어 문자(`[\r\n"\\\0]`)를 사전 거부하고 `--http1.1 -N`과 최종 행 `data-binary = "@-"`를 강제해 `argv` 비밀 노출이나 `curl` 지시어 주입을 원천 봉쇄한다. 사용자가 명시적으로 `@cli`를 호출할 때만 작동하는 `SubscriptionCliBridge` 역시 자동 에스컬레이션을 금지하고, `stdin` 전용 입력·빈 `cwd`·격리된 `HOME`·`Landlock`·OAuth 토큰 마스킹 하에 실행된다. 아울러 `daehanctl init --auto`(`--dry-run` 기본값)가 `sudo` 없이 `HostProfile`과 비자기루프(`:8080`/`:8088` 자기참조 차단) `LocalCompanionBackend`를 자동 탐지하며, `ModelRegistry`(`list|scan|import|pin|verify|rm`)가 모델 무결성을 관리한다.
+
+### B. `32K` 멀티턴 도구/XML 코덱, `<think>` 분리기 및 5-Agent 플릿
+
+실전 코딩 에이전트 하네스는 긴 다중 턴 도구 호출과 추론 토큰 분리를 정확히 보존해야 한다. `daehan-core::tool_call_codec`은 `32K` 문맥 전반에서 ChatML(`<tool_response tool_call_id="...">`), JSON `<tool_call>` ID 보존, 그리고 Qwen3.6 XML(`<function=...><parameter=...>`) 구문을 무손실 변환하며, `ToolChoicePolicy` 게이트를 통해 모델이 임의로 존재하지 않는 `"daehan_exec"` 같은 가상 도구 호출을 위조하는 것을 차단한다. 동시에 `thinking_split`은 스트리밍 SSE 청크 경계에서도 `<think>` 추론 블록과 최종 응답 토큰을 실시간 분리해 `reasoning_tokens`로 집계한다. 이 표준화된 하네스 위에 `Antigravity v2`, `OpenCode`, `Codex CLI`, `Herdr`, `Orca`의 **5-Agent 멱등(Idempotent) 커넥터**가 단일 설정 명령으로 연동된다.
+
+### C. L4 멀티모달 앱 격리 (`image_codec`, `apps/vlm`, `DAEHAN Solace v3.6.0`)
+
+시각·데스크톱 동반자 기능은 핵심 OS 추론 계층(L1/L2)을 오염시키지 않도록 L4 형제 애플리케이션(`apps/solace`, `apps/vlm`)으로 엄격히 분리된다.
+
+- **무의존성 이미지 코덱 및 `VLM` 공간 그라운딩**: `daehan-core::image_codec`은 외부 이미지 크레이트 없이 RFC 4648 Base64, RFC 1951(Stored/Fixed/Dynamic DEFLATE + zlib + Adler-32 + 5종 스캔라인 언필터 + 디컴프레션 폭탄 가드) 순수 Rust `PNG`, 그리고 24/32-bit `BI_BITFIELDS BMP` 인코더/디코더를 제공한다. `apps/vlm`은 종횡비를 보존하는 `32×32` 패치 정렬 `smart_resize_grid`와 `[0..1000]` 정규화 좌표의 역투영(Unprojection)으로 화면 요소 그라운딩을 수행한다.
+- **`DAEHAN Solace v3.6.0` 데스크톱 컴패니언**: `DAEHAN-Najeon` 테마의 GTK4/Libadwaita HUD와 별도 프로세스로 격리된 GTK3/Cairo `60 Hz` 클릭-스루(Click-through) 오버레이(`SpringCursor`, 리플/SoM)로 구성된다(단일 프로세스 내 GTK3+GTK4 혼용 금지). `/v1/solace/status`는 위조 불가능한 실시간 `daehand`/`daehan-gated` 텔레메트리를 노출하고, 모든 추론 요청은 메인 `GatewayAdmissionControl`/`Drain` 경로로 단일화된다. 하이브리드 `AT-SPI2` + `27L ViT` 기반 `click_visual_point` 경로는 암호 입력 화면이나 `REDACTED_INPUT_MASK`가 감지되면 **즉시 HTTP `400` Fail-Closed 거부**로 시각 클릭 및 스크린샷 유출을 차단하며, 음성 파이프라인은 `0`-VRAM 정책을 준수한다.
+
+---
+
+## IV. Plane 2 (`daehand`, `0 std::net`): 이종 GPU+CPU `UnifiedComposableEngine` 및 결정론적 데이터플로우
+
+Plane 2(`daehand`)는 모든 외부 소켓이 차단된 상태에서 시각 인코딩, 이종 가중치 스트리밍, 하이브리드 순환·회전 어텐션, 결정론적 MoE 누산, 그리고 온라인 투기 검증을 단일 `UnifiedComposableEngine`(`0 B` 핫루프 힙 할당, 기본 `32K` 문맥)으로 실행한다. 그림 2는 이종 메모리 계층과 연산 파이프라인의 정밀 데이터플로우를 도식화한다.
+
+```raw-svg
+<!-- caption: UnifiedComposableEngine 이종 메모리 계층, Planar RHT_INT8 32K KV 및 Q24.40 0-ULP 연산 데이터플로우. 감각 입력(DHSENS02)이 GPU 배치 27L ViT를 거쳐 하이브리드 백본(30L Gated DeltaNet + 10L GQA Planar RHT_INT8)으로 흘러가고, DHHOT002 v3 트렁크·40-슬롯 64 MiB 탄력 GPU 캐시(W-TinyLFU >>=1)·40개 2 MiB DHSLAB02 SuperSlab(ReadOnlyFileMmap 웜 예산)·F8_E4M3 스트리밍·DHPLE001(<=2 GiB O_DIRECT) 및 NativeCpuSimd 콜드 풀이 Q24.40 0-ULP 누산과 0-Spill Fused PTX 및 온라인 M∈{1,2,4} 검증으로 수렴한다. -->
+<!-- span: all -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 298" width="100%" height="auto" style="display:block;font-family:'APR-Sans-KR','Malgun Gothic',sans-serif;">
+  <defs>
+    <marker id="f2-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="f2-arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.0" markerHeight="5.0" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#555555"/>
+    </marker>
+  </defs>
+
+  <!-- Column 1: Sensory & Storage Sources -->
+  <rect x="6" y="8" width="154" height="58" fill="#f5f5f5" stroke="#111111" stroke-width="1.0"/>
+  <text x="83" y="21" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">DHSENS02 &amp; Vision</text>
+  <text x="83" y="35" font-size="6.3" text-anchor="middle" fill="#111111">16-Slot RGB24 Ring</text>
+  <text x="83" y="49" font-size="6.3" text-anchor="middle" fill="#111111">GPU Batched 27L ViT</text>
+  <text x="83" y="61" font-size="6.1" text-anchor="middle" fill="#333333">DHVIS001 + 3D MRoPE</text>
+
+  <rect x="6" y="76" width="154" height="62" fill="#ffffff" stroke="#111111" stroke-width="1.0"/>
+  <text x="83" y="89" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">DHHOT002 v3 + Elastic Cache</text>
+  <text x="83" y="103" font-size="6.3" text-anchor="middle" fill="#111111">W4 Trunk (IQ4_XS / Q4_K)</text>
+  <text x="83" y="117" font-size="6.3" text-anchor="middle" fill="#111111">40-Slot / 64 MiB VQ Cache</text>
+  <text x="83" y="131" font-size="6.2" text-anchor="middle" fill="#333333">W-TinyLFU Decay (&gt;&gt;= 1)</text>
+
+  <rect x="6" y="148" width="154" height="66" fill="#f5f5f5" stroke="#222222" stroke-width="0.95"/>
+  <text x="83" y="161" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">DHSLAB02 &amp; F8_E4M3</text>
+  <text x="83" y="175" font-size="6.3" text-anchor="middle" fill="#111111">40 x 2 MiB SuperSlabs</text>
+  <text x="83" y="189" font-size="6.3" text-anchor="middle" fill="#111111">ReadOnlyFileMmap (fadvise)</text>
+  <text x="83" y="203" font-size="6.2" text-anchor="middle" fill="#333333">OCP F8_E4M3 2D/3D Stream</text>
+
+  <rect x="6" y="224" width="154" height="56" fill="#efefef" stroke="#333333" stroke-width="0.9"/>
+  <text x="83" y="237" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">DHPLE001 &amp; NativeCpuSimd</text>
+  <text x="83" y="251" font-size="6.2" text-anchor="middle" fill="#111111">PLE O_DIRECT (&lt;=2 GiB RAM)</text>
+  <text x="83" y="265" font-size="6.2" text-anchor="middle" fill="#111111">AVX-512 VBMI+VNNI / AVX2</text>
+  <text x="83" y="276" font-size="6.0" text-anchor="middle" fill="#333333">Bit-Exact Q24.40 Cold Pool</text>
+
+  <!-- Arrows Col 1 -> Col 2 -->
+  <line x1="160" y1="37" x2="180" y2="37" stroke="#111111" stroke-width="1.15" marker-end="url(#f2-arr)"/>
+  <line x1="160" y1="107" x2="180" y2="107" stroke="#111111" stroke-width="1.15" marker-end="url(#f2-arr)"/>
+  <line x1="160" y1="181" x2="180" y2="181" stroke="#111111" stroke-width="1.15" marker-end="url(#f2-arr)"/>
+  <line x1="160" y1="252" x2="180" y2="252" stroke="#111111" stroke-width="1.15" marker-end="url(#f2-arr)"/>
+
+  <!-- Column 2: Hybrid Attention + MoE Execution Core -->
+  <rect x="181" y="8" width="224" height="272" fill="#ffffff" stroke="#111111" stroke-width="1.2"/>
+  <rect x="181" y="8" width="224" height="19" fill="#1a1a1a" stroke="#111111" stroke-width="1.2"/>
+  <text x="293" y="20.5" font-size="7.1" font-weight="700" text-anchor="middle" fill="#ffffff">Hybrid 40L Backbone &amp; PTX Kernels</text>
+
+  <rect x="190" y="34" width="206" height="58" fill="#ffffff" stroke="#333333" stroke-width="0.9"/>
+  <text x="293" y="47" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">30L Gated DeltaNet + 10L GQA</text>
+  <text x="293" y="61" font-size="6.3" text-anchor="middle" fill="#111111">3:1 Composable Blocks (HC4 GPU PTX)</text>
+  <text x="293" y="75" font-size="6.3" text-anchor="middle" fill="#111111">O(1) DeltaNet State + Prefix Snapshot</text>
+  <text x="293" y="87" font-size="6.1" text-anchor="middle" fill="#333333">QSA Exact-Full (L &lt;= 2048) Parity</text>
+
+  <rect x="190" y="100" width="206" height="60" fill="#f5f5f5" stroke="#111111" stroke-width="0.95"/>
+  <text x="293" y="113" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">Planar RHT_INT8 32K KV Cache</text>
+  <text x="293" y="127" font-size="6.3" text-anchor="middle" fill="#111111">R = D^(-1/2) H_D S  (512-b Sign Mask)</text>
+  <text x="293" y="141" font-size="6.3" text-anchor="middle" fill="#111111">1.0156 B/dim (-74.6% vs F32, ~165 MiB)</text>
+  <text x="293" y="154" font-size="6.1" text-anchor="middle" fill="#333333">2^-9 Prescale (|x|&gt;=2^119) · Atomic F32</text>
+
+  <rect x="190" y="168" width="206" height="48" fill="#ffffff" stroke="#111111" stroke-width="0.95"/>
+  <text x="293" y="181" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">Fused 0-Spill PTX Epilogues</text>
+  <text x="293" y="195" font-size="6.3" text-anchor="middle" fill="#111111">Residual+RMSNorm+Q8_1 · SwiGLU+Q8_1</text>
+  <text x="293" y="209" font-size="6.2" text-anchor="middle" fill="#222222">LOCAL_SIZE_BYTES=0 · REGS&lt;=128 · SOL%</text>
+
+  <rect x="190" y="224" width="206" height="48" fill="#e8e8e8" stroke="#111111" stroke-width="1.0"/>
+  <text x="293" y="237" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">2D Fused MoE + Cross-Tier DMA</text>
+  <text x="293" y="251" font-size="6.3" text-anchor="middle" fill="#111111">GPU Hit (dp4a) + CPU Cold (Q24.40)</text>
+  <text x="293" y="265" font-size="6.2" text-anchor="middle" fill="#222222">Pinned-DMA Async Overlap · 0 B Alloc</text>
+
+  <!-- Arrow Col 2 -> Col 3 -->
+  <line x1="405" y1="144" x2="425" y2="144" stroke="#111111" stroke-width="1.2" marker-end="url(#f2-arr)"/>
+
+  <!-- Column 3: Q24.40 Reduction + Sampling & Speculation -->
+  <rect x="426" y="8" width="166" height="128" fill="#ffffff" stroke="#111111" stroke-width="1.15"/>
+  <rect x="426" y="8" width="166" height="19" fill="#e6e6e6" stroke="#111111" stroke-width="1.15"/>
+  <text x="509" y="20.5" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">Q24.40 0-ULP Accumulator</text>
+  <text x="509" y="42" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">Associative i64 Fixed-Point</text>
+  <text x="509" y="57" font-size="6.3" text-anchor="middle" fill="#111111">Sum_e Q24.40(g_e * f_e(x))</text>
+  <text x="509" y="72" font-size="6.3" text-anchor="middle" fill="#111111">Invariant to Hit Permutation pi</text>
+  <text x="509" y="87" font-size="6.3" text-anchor="middle" fill="#111111">0-ULP Parity (0%..100% Hit)</text>
+  <text x="509" y="102" font-size="6.2" text-anchor="middle" fill="#222222">GPU-Fused lm_head LoRA M=1..4</text>
+  <text x="509" y="117" font-size="6.2" text-anchor="middle" fill="#333333">Script-Neutral 16K/32K Shortlist</text>
+  <text x="509" y="130" font-size="6.1" text-anchor="middle" fill="#333333">Layer-39 DHSLEEP1 Residual Hook</text>
+
+  <rect x="426" y="148" width="166" height="132" fill="#f5f5f5" stroke="#111111" stroke-width="1.05"/>
+  <rect x="426" y="148" width="166" height="19" fill="#e6e6e6" stroke="#111111" stroke-width="1.05"/>
+  <text x="509" y="160.5" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">Zero-Alloc GPU Sampler</text>
+  <text x="509" y="182" font-size="6.4" text-anchor="middle" fill="#111111">Pre-Allocated xorshift64* Kernel</text>
+  <text x="509" y="197" font-size="6.3" text-anchor="middle" fill="#111111">No Host Logit-Sort DtoH Stall</text>
+  <text x="509" y="212" font-size="6.3" text-anchor="middle" fill="#111111">Exact T &gt;= 0 Leviathan-Chen</text>
+  <text x="509" y="227" font-size="6.3" text-anchor="middle" fill="#111111">100% Lossless Greedy Parity</text>
+  <text x="509" y="242" font-size="6.2" text-anchor="middle" fill="#222222">Streaming &lt;think&gt; Splitter</text>
+  <text x="509" y="257" font-size="6.2" text-anchor="middle" fill="#333333">ChatML / JSON / Qwen-XML Codec</text>
+  <text x="509" y="271" font-size="6.1" text-anchor="middle" fill="#333333">True Per-Token SSE Output</text>
+
+  <!-- Arrow Col 3 top -> bottom -->
+  <line x1="509" y1="136" x2="509" y2="147" stroke="#111111" stroke-width="1.15" marker-end="url(#f2-arr)"/>
+
+  <!-- Arrow Col 3 -> Col 4 -->
+  <line x1="592" y1="144" x2="611" y2="144" stroke="#111111" stroke-width="1.2" marker-end="url(#f2-arr)"/>
+
+  <!-- Column 4: Online Speculation & Prefix Reuse -->
+  <rect x="612" y="8" width="142" height="156" fill="#ffffff" stroke="#111111" stroke-width="1.1"/>
+  <rect x="612" y="8" width="142" height="19" fill="#1a1a1a" stroke="#111111" stroke-width="1.1"/>
+  <text x="683" y="20.5" font-size="6.9" font-weight="700" text-anchor="middle" fill="#ffffff">Online Cost-Ratio SPEC</text>
+  <text x="683" y="42" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">Causal EMA M in {1,2,4}</text>
+  <text x="683" y="57" font-size="6.2" text-anchor="middle" fill="#111111">0.8*old + 0.2*(acc/ms)</text>
+  <text x="683" y="72" font-size="6.2" text-anchor="middle" fill="#111111">32-Round Probe Window</text>
+  <text x="683" y="87" font-size="6.2" text-anchor="middle" fill="#111111">alpha -&gt; 0 Auto-Clamp M=1</text>
+  <text x="683" y="103" font-size="6.3" font-weight="700" text-anchor="middle" fill="#000000">Multi-Source Drafter</text>
+  <text x="683" y="118" font-size="6.2" text-anchor="middle" fill="#111111">16K-Ring O(1) PromptLookup</text>
+  <text x="683" y="132" font-size="6.2" text-anchor="middle" fill="#111111">(n = 2..6, 0 Heap Alloc)</text>
+  <text x="683" y="147" font-size="6.2" text-anchor="middle" fill="#111111">+ 1L MTP + SAM Fusion</text>
+
+  <rect x="612" y="176" width="142" height="104" fill="#efefef" stroke="#333333" stroke-width="0.95"/>
+  <text x="683" y="191" font-size="6.9" font-weight="700" text-anchor="middle" fill="#000000">Prefix &amp; Hot-Swap</text>
+  <text x="683" y="206" font-size="6.2" text-anchor="middle" fill="#111111">Bit-Exact Prefix Snapshot</text>
+  <text x="683" y="220" font-size="6.2" text-anchor="middle" fill="#111111">32K Warm TTFT 682.4 ms</text>
+  <text x="683" y="234" font-size="6.2" text-anchor="middle" fill="#111111">(8.33x, 94.2% Hit Rate)</text>
+  <text x="683" y="249" font-size="6.2" text-anchor="middle" fill="#222222">Live Model Hot-Swap</text>
+  <text x="683" y="263" font-size="6.1" text-anchor="middle" fill="#333333">0 B 10-Swap VRAM Leak</text>
+
+  <!-- Feedback arc routed cleanly along bottom gutter (y=290) to Backbone -->
+  <path d="M 683 164 L 683 171 L 602 171 L 602 291 L 293 291 L 293 281" fill="none" stroke="#555555" stroke-width="0.95" stroke-dasharray="3,2" marker-end="url(#f2-arr-g)"/>
+</svg>
+```
+
+### A. 통합 `W4` 가중치 계층, 웜 예산 `ReadOnlyFileMmap` 및 `NativeCpuSimd` 콜드 풀
+
+`UnifiedComposableEngine`은 `GGUF` v2/v3 직접 매핑과 네이티브 바이너리(`DHHOT002` v3, `DHSLAB02`, `DHVIS001`, `DHPLE001`)를 단일 `4-bit`(`IQ4_XS`/`Q4_K`) 경로로 통합한다. GPU 상주 핫 트렁크와 `40`-슬롯/`64 MiB` 탄력 청크 `GpuVqExpertCache`는 매 $W$ 토큰마다 라우팅 카운터를 `>>= 1`로 감쇠하는 `W-TinyLFU` 입실 정책으로 주제 전환 시 구(舊) 전문가가 캐시를 영구 점유하는 현상을 막는다. 콜드 전문가는 `40`개의 `2 MiB`-정렬 읽기 전용 `DHSLAB02` SuperSlab(`MAP_SHARED + MADV_HUGEPAGE`, 패딩 `< 0.5%`)에 배치되며, `ReadOnlyFileMmap`은 `from_file_with_warm_budget`과 페이지 정렬 `reclaim_cold_pages_range`(`posix_fadvise`)로 운영체제 페이지 캐시 팽창을 제어해 피크 호스트 RSS를 `-27.0%`에서 `-38.6%`까지 절감한다.
+
+OCP `F8_E4M3` 모델은 `daehan-slab::fp8_stream`이 `2D`/`3D` `weight_scale_inv`(`128×128` 블록)와 공유 PLE 스칼라 스케일을 `RwLock<Arc>` 캐시로 스트리밍 역양자화하며, 향후 `Qwen4 20.5B PLE`는 `DHPLE001`을 통해 $\mathrm{min}(2\text{ GiB}, 25\%\text{ free RAM})$ 한도의 `O_DIRECT` 캐시로 제공된다(`21 GB` RAM 고정 금지). GPU 캐시 미스 전문가와 외장 GPU가 없는 호스트의 전체 추론은 `NativeCpuSimd`(`AVX-512 VBMI+VNNI` / `AVX2` / `NEON` / `Scalar`) 콜드 워커 풀이 담당하며, CUDA PTX 7.0 `dp4a` 경로와 비트 단위로 일치하는 `Q24.40` 정수 역양자화를 수행한다.
+
+### B. 컴포저블 블록, `Planar RHT_INT8` `32K` KV 및 3대 연산 불변 명제
+
+엔진은 어텐션·순환(`Gqa`, `GatedDeltaNet` [7], `Qsa`, `Mla`), 잔차 연결(`Standard`, GPU PTX `HC4`), FFN(`Dense`, `MoE`)을 조합 가능한 블록으로 실행한다. `QSA`는 $L \le 2048$에서 완전 어텐션과 정확 일치하며, 어휘 투영은 언어 편향 리터럴이 `0`건인 스크립트 중립 `16K`/`32K` 쇼트리스트와 GPU 융합 `lm_head` LoRA(`M=1..4`)를 사용한다.
+
+```proposition
+title: 명제 1 (Planar RHT_INT8 직교 회전 KV 및 내적 불변성)
+헤드 차원 D ∈ {64, 128, 256, 512}에 대해 512비트 결정론적 부호 마스크 S = diag(±1)와 Sylvester Walsh-Hadamard 행렬 H_D로 정의된 직교 회전 R = D^(-1/2) H_D S를 적용하면 어텐션 내적이 정확히 보존된다. Planar int8[Slots][D] + f32[Slots] 배치는 D=256에서 1.0156 B/dim(-74.6% 대역폭, 32K ~165 MiB)을 달성하며, |x_i| >= 2^119 입력 시 2^-9 사전 스케일링과 원자적 F32 폴백으로 오버플로우를 차단한다.
+```
+
+$$
+y = D^{-1/2} H_D S x, \quad R^T R = I_D \implies ⟨Rq, Rk⟩ = ⟨q, k⟩, \quad B_{\mathrm{KV}}(256) = (256 + 4) / 256 = 1.0156\text{ B/dim} \tag{1}
+$$
+
+직교 회전 $R$은 채널 이상치 에너지를 전 차원으로 균등 분산시켜 INT8 양자화 오차를 억제한다 [8], [9]. Planar 배치로 정수 페이로드와 스케일을 분리하면 GPU 코얼레싱과 대역폭 효율이 극대화되어 `10L GQA` `32K` KV 전체가 `~165 MiB`에 수용된다.
+
+```proposition
+title: 명제 2 (Q24.40 결합법칙 0-ULP 교차 계층 결정론 및 0-Spill PTX 게이트)
+이종 GPU(dp4a)와 CPU(AVX-512/AVX2/Scalar) MoE 전문가 부분합을 부호 있는 64비트 Q24.40 고정소수점 격자에서 누산하면 임의의 캐시 적중 순열 π에 대해 정확히 결합법칙이 성립하여 0-ULP 결정론을 보장한다. Fused PTX 에필로그(Residual+RMSNorm+Q8_1, SwiGLU+Q8_1)는 LOCAL_SIZE_BYTES == 0, NUM_REGS <= 128 및 SOL% 게이트로 검증된다.
+```
+
+$$
+\sum_{e \in E} Q_{24.40}(g_e \cdot f_e(x)) = \sum_{e \in \pi(E)} Q_{24.40}(g_e \cdot f_e(x)), \quad S_{\mathrm{local}} = 0, \quad N_{\mathrm{regs}} \le 128 \tag{2}
+$$
+
+캐시 적중률이 `0%`에서 `100%` 사이 어디로 변하더라도 `Q24.40` 정수 누산은 `f32` 순서 의존 드리프트를 완전히 제거한다. 동반 PTX 커널은 `hot_kernels::{rht_kv, fused_epilogue, gpu_sampler}`로 모듈화되어 레지스터 스필 `0 B`와 사전 할당 GPU `xorshift64*` 샘플러(호스트 로짓 정렬 DtoH 스톨 제거)로 핫루프 동적 할당 `0 B`를 유지한다.
+
+```proposition
+title: 명제 3 (온라인 비용비 EMA M ∈ {1,2,4} 투기 제어 및 α → 0 비역전)
+각 후보 투기 깊이 M ∈ {1, 2, 4}의 실측 유효 처리량을 0.8/0.2 인과적 EMA로 추적하고 32라운드 주기 탐색을 결합하면, 16K-링 O(1) PromptLookup(n=2..6)과 1L MTP + SAM 융합 초안의 수락률 α가 0으로 수렴할 때 즉시 M=1로 복귀하여 투기 역전을 원천 차단한다. 모든 T >= 0 샘플링은 Leviathan-Chen 정확 분포와 동치이다.
+```
+
+$$
+\hat{r}_M \leftarrow 0.8\,\hat{r}_M + 0.2\,(N_{\mathrm{acc},t} / T_{\mathrm{round},t}), \quad M^* = \mathrm{argmax}_{M \in \{1,2,4\}}\,\hat{r}_M \tag{3}
+$$
+
+코드 편집·도구 호출처럼 반복 접두사가 풍부한 턴에서는 `16K` 고정 링 `PromptLookup`과 `1L MTP + SAM`이 높은 수락률로 $M=4$를 선택해 `106.61–124.86 tok/s`를 달성하며, 고엔트로피 자유 생성에서는 $M=1$로 자동 하강해 불필요한 검증 비용을 회피한다 [5].
+
+---
+
+## V. 두뇌 항상성 및 기억 기관: `10 ms` 내분비 제어, 2단계 GPU 수면, 티어드 해마 및 `DHSLEEP1` 무드리프트 수면 통합
+
+### A. `10 ms` 4-큐 Lyapunov 내분비 제어기와 비례 탄력 VRAM 공존
+
+두뇌의 내분비계가 신체 에너지와 각성 수준을 조절하듯, `daehand`의 내분비 제어기는 매 `10 ms` 주기마다 커널 `/proc/pressure/{cpu,memory}`의 `total=` 누적 카운터 차분, GPU VRAM 여유율, 열 센서, 대기열 압력을 입력받아 `4`개 가상 적자 큐(Virtual Deficit Queues)를 **`7`개의 볼록 임계값 비교**만으로 푼다. 이 제어기는 런타임 그리드 탐색이나 `exp()` 호출, 힙 할당을 일절 사용하지 않아 **`< 2 us`** 만에 수렴하며, `NaN` 센서값·`PSI >= 25%`·`VRAM >= 98%` 감지 시 즉시 안전 클램프 `(3, 1, 0.85, 0)`(보수적 워커 폭, 투기 깊이 $M=1$, 압력 감쇄, 신규 확장 중단)으로 전이한다.
+
+VRAM 공존은 특정 `12 GiB` 모델에 맞춘 하드코딩 바이트 상수를 전면 금지하고 `0–48 GiB` 전 호스트에서 **비례 탄력 바닥(Proportional Elastic Floor)**을 강제한다.
+
+$$
+F_t \ge \mathrm{max}(0.12 V_{\mathrm{total}}, 768\text{ MiB}) \tag{4}
+$$
+
+외부 데스크톱 앱이나 컴포지터가 `+1.5 GiB`급 갑작스러운 VRAM 할당을 요구하면 `GpuVqExpertCache`는 `1`턴 이내에 `64 MiB` 단위 탄력 청크를 해제해 OOM 없이 바닥을 방어한다. 나아가 유휴·`PSI`·VRAM 압력을 감시하는 `500 ms` 백그라운드 회수기가 비필수 VQ 청크를 **`0`개까지 단계적으로 반납**하여 `12 GiB` GPU에서도 유휴 여유 VRAM `66.4%`(`8,150 MiB`, 완전 회수 후 `8.98 GiB`)를 운영체제에 돌려준다.
+
+### B. 2단계 GPU 수면 FSM과 `P0 Gen4 x16` 웨이크 킥
+
+데스크톱 외장 GPU에서 유휴 전력 절감과 즉각적인 응답성 사이에는 미묘한 하드웨어 함정이 존재한다. 디스플레이 출력이 활성화된 상태(`scanout_active == 1`)에서 `D3cold`를 강제하면 화면 깜빡임이나 커널 DRM 지연이 발생하며, 반대로 절전 상태에서 PCIe 복사(DMA Copy) 명령만 보내면 GPU가 저속 `P2 Gen2`(`7.51 GB/s`) 상태에 갇혀 가중치 재적재가 크게 지연된다.
+
+HPE-BrainOS는 이를 **2단계 GPU 수면 FSM**으로 해결한다. `scanout_active == 1`인 동안에는 dGPU를 `D3cold`로 떨어뜨리지 않고 `P8` 상태(`14.93 W`, **`0.1155 ms` 웨이크**)에 유지하여 즉각 반응한다. 장기 부재(`DPMS-Off`) 시에만 `DeepSleep`으로 진입하며, 기상 직후 DMA 복원에 앞서 **1-블록 PTX 연산 커널(`P0` Wake Kick)**을 먼저 실행해 링크를 `P0 Gen4 x16` 최대 대역폭 상태로 끌어올린 뒤 캐시 청크를 스트리밍 복구한다.
+
+### C. 티어드 `O_DIRECT` 해마 및 `DHSLEEP1` Layer-39 무드리프트 수면 통합
+
+에피소드 기억과 롤백 실패 이력(`FailureEpisodeRecord`)은 파일시스템 CoW 쓰기 증폭과 SSD 수명 고갈을 피하기 위해 **티어드 Fail-Closed `O_DIRECT` 해마**에 저장된다. 최우선으로 `PARTLABEL=daehan-hippocampus` 원시 NVMe 파티션을 사용하며, 부재 시 `FS_NOCOW_FL == true`가 런타임 `ioctl`로 검증된 `O_DIRECT` `NocowFileArena`로, 이마저 검증되지 않으면 즉시 `VolatileRamOnly`로 Fail-Closed 폴백한다(미검증 버퍼링 Btrfs `pwrite` 금지). 일일 쓰기량은 **`<= 16 GB/day` TBW**로 하드 캡이 걸리며, 오염된 `ExternalUntrusted` 데이터는 해마에 단 `1 B`도 영구 기록되지 않는다.
+
+유휴·열 안정 구간에서는 **`DHSLEEP1`**(`Gen A/B` 원자적 플립 뱅크)이 해마의 검증된 에피소드를 모델의 최종 계층(`l = num_layers - 1`, 즉 `Layer-39`의 `Post-Attn(40) MoE(40)`)에만 영공간(Null-Space) 신뢰 영역 투영으로 통합한다. 기본 불변 슬랩(`DHHOT002`, `DHSLAB02`)은 읽기 전용으로 동결되며, 다음 명제가 성립한다.
+
+```proposition
+title: 명제 4 (Layer-39 영공간 수면 통합 및 무드리프트 기억 불변성)
+DHSLEEP1 업데이트 ΔW_39를 최종 계층(l = L - 1)의 Post-Attn(40) MoE(40) 잔차 경로에만 적용하고 앵커 활성 부분공간 H_anchor의 직교 영공간에 투영하면, 하위 L1..L40 어텐션 KV 캐시 및 30L Gated DeltaNet 순환 상태 드리프트는 정확히 0.0이며 앵커 간섭은 0.000000으로 보존된다.
+```
+
+$$
+\Delta W_{39}\,H_{\mathrm{anchor}} = 0 \quad ∧ \quad \Delta W_{0..38} = 0 \implies \Delta_{\mathrm{KV,DeltaNet}} = 0.0, \quad I_{\mathrm{anchor}} = 0.000000 \tag{5}
+$$
+
+---
+
+## VI. Plane 3 (`daehan-gated`, `#![forbid(unsafe_code)]`): 척수 보안 게이트, 좌석 주권, `< 10 ms` 인간 선점 및 `< 240 ms` 2단계 WAL 롤백
+
+Plane 3(`daehan-gated`)은 멀티모달 추론의 `ms–s` 시간 척도로부터 커널·좌석·파일시스템의 `us–ms` 척수 반사(Spinal Reflex)를 물리적으로 분리한다. 전체 크레이트가 `#![forbid(unsafe_code)]`로 컴파일되며, 제3의 GUI 데몬을 따로 두지 않고 단일 `daehan-gated` 내부에서 프로세스 강제 종료와 `TxJournal` 파일 복구를 원자적으로 결합해 스플릿-브레인 IPC 경합을 원천 제거한다. 그림 3은 분리 소켓 검증, 인간 선점, 2단계 WAL 복구의 시퀀스 흐름을 보여준다.
+
+```raw-svg
+<!-- caption: Plane 3 (daehan-gated, #![forbid(unsafe_code)]) 척수 반사 보안 게이트 시퀀스. 에이전트 요청(agent.sock)은 SafeExecSpec CFG와 단조 TaintLattice를 통과하며, 오염되거나 고위험 변이인 경우 대역외 approve.sock의 일회용 HMAC-SHA256 승인을 요구한다. 실행 시 Landlock ABI v4-v7 + openat2(437) 격리와 비-seat0 VirtWayland 분리가 적용되며, 물리 evdev 입력은 0.190 ms 만에 seat0을 선점(EV_KEY=0)하고, 장애 시 2단계 TxJournal WAL이 20.6–31.0 ms 내 파일·자식 프로세스를 원복한 뒤 FailureEpisodeRecord를 해마로 회신한다. -->
+<!-- span: all -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 264" width="100%" height="auto" style="display:block;font-family:'APR-Sans-KR','Malgun Gothic',sans-serif;">
+  <defs>
+    <marker id="f3-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#111111"/>
+    </marker>
+    <marker id="f3-arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.0" markerHeight="5.0" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#555555"/>
+    </marker>
+  </defs>
+
+  <!-- Step 1: Split Socket & Policy Validation -->
+  <rect x="6" y="10" width="168" height="160" fill="#ffffff" stroke="#111111" stroke-width="1.1"/>
+  <rect x="6" y="10" width="168" height="19" fill="#e6e6e6" stroke="#111111" stroke-width="1.1"/>
+  <text x="90" y="22.5" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">1. Split-Socket Gate</text>
+  <text x="90" y="42" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">agent.sock (Untrusted)</text>
+  <text x="90" y="56" font-size="6.2" text-anchor="middle" fill="#111111">Closed SafeExecSpec CFG</text>
+  <text x="90" y="70" font-size="6.2" text-anchor="middle" fill="#111111">Pr[execve(/bin/sh)] = 0</text>
+  <text x="90" y="84" font-size="6.2" text-anchor="middle" fill="#111111">Monotone TaintLattice:</text>
+  <text x="90" y="97" font-size="6.0" text-anchor="middle" fill="#222222">Clean -&gt; Untrusted -&gt; Blocked</text>
+  <line x1="16" y1="108" x2="164" y2="108" stroke="#666666" stroke-width="0.7" stroke-dasharray="2,2"/>
+  <text x="90" y="122" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">approve.sock (0600 OOB)</text>
+  <text x="90" y="136" font-size="6.2" text-anchor="middle" fill="#111111">Single-Use HMAC-SHA256</text>
+  <text x="90" y="150" font-size="6.1" text-anchor="middle" fill="#333333">Blocks Tainted Self-Approval</text>
+  <text x="90" y="163" font-size="6.0" text-anchor="middle" fill="#333333">100/100 Redteam Blocked</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="174" y1="90" x2="193" y2="90" stroke="#111111" stroke-width="1.2" marker-end="url(#f3-arr)"/>
+
+  <!-- Step 2: Kernel Confinement -->
+  <rect x="194" y="10" width="168" height="160" fill="#f5f5f5" stroke="#111111" stroke-width="1.1"/>
+  <rect x="194" y="10" width="168" height="19" fill="#1a1a1a" stroke="#111111" stroke-width="1.1"/>
+  <text x="278" y="22.5" font-size="7.0" font-weight="700" text-anchor="middle" fill="#ffffff">2. Kernel Confinement</text>
+  <text x="278" y="42" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">Landlock ABI v4-v7</text>
+  <text x="278" y="56" font-size="6.2" text-anchor="middle" fill="#111111">Read-Only / Scoped Root</text>
+  <text x="278" y="70" font-size="6.2" text-anchor="middle" fill="#111111">Denies ~/.ssh, .env*, keys</text>
+  <line x1="204" y1="81" x2="352" y2="81" stroke="#666666" stroke-width="0.7" stroke-dasharray="2,2"/>
+  <text x="278" y="95" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">openat2(437) Path Guard</text>
+  <text x="278" y="109" font-size="6.0" text-anchor="middle" fill="#111111">RESOLVE_BENEATH</text>
+  <text x="278" y="122" font-size="6.0" text-anchor="middle" fill="#111111">RESOLVE_NO_SYMLINKS</text>
+  <text x="278" y="135" font-size="6.0" text-anchor="middle" fill="#111111">RESOLVE_NO_MAGICLINKS</text>
+  <text x="278" y="150" font-size="6.1" text-anchor="middle" fill="#333333">TOCTOU &amp; /proc/self/fd Deny</text>
+  <text x="278" y="163" font-size="6.0" text-anchor="middle" fill="#333333">Confined @cli Subprocesses</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="362" y1="90" x2="381" y2="90" stroke="#111111" stroke-width="1.2" marker-end="url(#f3-arr)"/>
+
+  <!-- Step 3: Seat Sovereignty & Preemption -->
+  <rect x="382" y="10" width="174" height="160" fill="#ffffff" stroke="#111111" stroke-width="1.1"/>
+  <rect x="382" y="10" width="174" height="19" fill="#e6e6e6" stroke="#111111" stroke-width="1.1"/>
+  <text x="469" y="22.5" font-size="7.0" font-weight="700" text-anchor="middle" fill="#000000">3. Seat &amp; evdev Reflex</text>
+  <text x="469" y="42" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">Background: VirtWayland</text>
+  <text x="469" y="56" font-size="6.2" text-anchor="middle" fill="#111111">Non-seat0 Headless Session</text>
+  <text x="469" y="70" font-size="6.2" text-anchor="middle" fill="#111111">0 Human Cursor Hijack</text>
+  <line x1="392" y1="81" x2="546" y2="81" stroke="#666666" stroke-width="0.7" stroke-dasharray="2,2"/>
+  <text x="469" y="95" font-size="6.4" font-weight="700" text-anchor="middle" fill="#000000">CoPilot: SharedPrimary</text>
+  <text x="469" y="109" font-size="6.2" text-anchor="middle" fill="#111111">Physical evdev Monitor</text>
+  <text x="469" y="123" font-size="6.3" font-weight="700" text-anchor="middle" fill="#000000">Preempt &lt;10 ms (0.190 ms)</text>
+  <text x="469" y="137" font-size="6.2" text-anchor="middle" fill="#111111">Immediate EV_KEY=0 Release</text>
+  <text x="469" y="151" font-size="6.1" text-anchor="middle" fill="#333333">Password Screen: HTTP 400</text>
+  <text x="469" y="163" font-size="6.0" text-anchor="middle" fill="#333333">Human Always Holds seat0</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="556" y1="90" x2="575" y2="90" stroke="#111111" stroke-width="1.2" marker-end="url(#f3-arr)"/>
+
+  <!-- Step 4: 2-Phase TxJournal WAL -->
+  <rect x="576" y="10" width="178" height="160" fill="#efefef" stroke="#111111" stroke-width="1.15"/>
+  <rect x="576" y="10" width="178" height="19" fill="#1a1a1a" stroke="#111111" stroke-width="1.15"/>
+  <text x="665" y="22.5" font-size="7.0" font-weight="700" text-anchor="middle" fill="#ffffff">4. 2-Phase TxJournal WAL</text>
+  <text x="665" y="42" font-size="6.3" font-weight="700" text-anchor="middle" fill="#000000">5-State Atomic Lifecycle</text>
+  <text x="665" y="56" font-size="6.0" text-anchor="middle" fill="#111111">Prepared -&gt; Snapshotted</text>
+  <text x="665" y="69" font-size="6.0" text-anchor="middle" fill="#111111">-&gt; DirFsynced -&gt; Mutating</text>
+  <text x="665" y="82" font-size="6.0" text-anchor="middle" fill="#111111">-&gt; Committed / RolledBack</text>
+  <line x1="586" y1="92" x2="744" y2="92" stroke="#666666" stroke-width="0.7" stroke-dasharray="2,2"/>
+  <text x="665" y="106" font-size="6.3" font-weight="700" text-anchor="middle" fill="#000000">Atomic Teardown + Restore</text>
+  <text x="665" y="120" font-size="6.2" text-anchor="middle" fill="#111111">Child Process Group Kill</text>
+  <text x="665" y="134" font-size="6.2" text-anchor="middle" fill="#111111">AbsentCreated Tombstones</text>
+  <text x="665" y="148" font-size="6.3" font-weight="700" text-anchor="middle" fill="#000000">20.6-31.0 ms (&lt;240 ms SLA)</text>
+  <text x="665" y="162" font-size="6.0" text-anchor="middle" fill="#333333">statvfs &gt;=10% Space &amp; Inode</text>
+
+  <!-- Bottom Return Path: Episode Feedback -->
+  <rect x="6" y="194" width="748" height="62" fill="#f8f8f8" stroke="#111111" stroke-width="1.0" stroke-dasharray="4,2"/>
+  <text x="380" y="210" font-size="7.1" font-weight="700" text-anchor="middle" fill="#000000">Fail-Closed Post-Rollback Audit &amp; Learning Loop</text>
+  <text x="380" y="226" font-size="6.4" text-anchor="middle" fill="#111111">On Policy Violation / Human Preemption / Tool Crash: Terminate Child PIDs -&gt; Replay TxJournal -&gt; Restore Pre-Mutation Tree</text>
+  <text x="380" y="242" font-size="6.4" text-anchor="middle" fill="#222222">Emit Signed FailureEpisodeRecord -&gt; daehand Tiered O_DIRECT Hippocampus -&gt; Future DHSLEEP1 Layer-39 Avoidance Distillation</text>
+
+  <!-- Connectors to bottom bus -->
+  <line x1="469" y1="170" x2="469" y2="193" stroke="#111111" stroke-width="1.15" marker-end="url(#f3-arr)"/>
+  <line x1="665" y1="170" x2="665" y2="193" stroke="#111111" stroke-width="1.15" marker-end="url(#f3-arr)"/>
+  <line x1="90" y1="194" x2="90" y2="171" stroke="#555555" stroke-width="1.0" stroke-dasharray="3,2" marker-end="url(#f3-arr-g)"/>
+</svg>
+```
+
+### A. 무셸 CFG, 단조 `TaintLattice`, 분리 소켓 `HMAC-SHA256` 및 커널 격리
+
+`daehan-gated`는 임의 문자열을 셸에 넘기는 모든 경로를 구조적으로 제거하고, 타입으로 닫힌 `SafeExecSpec` 열거형과 좌석 범위 GUI `ActionPacket`만 수락한다. 모든 입력 출처는 단조 격자 `TaintLattice`(`Clean` ⊑ `UntrustedRead` ⊑ `BlockedExternal`)로 추적되어, 외부 웹·문서·GUI 스크린샷에서 읽은 데이터는 단조 상승할 뿐 하위 단계로 세탁(`taint_sanitized` 탈출 금지)될 수 없다. 고위험 파일 변이나 외부 상태 변경은 에이전트 요청 소켓(`agent.sock`)과 물리적으로 분리된 `0600` 권한의 `approve.sock`에서 운영자의 일회용 `HMAC-SHA256` 챌린지 서명을 검증해야만 실행된다.
+
+승인된 로컬 도구와 `@cli` 하위 프로세스(`IpcGateOp::SpawnConfinedReadOnlyCli`)는 실행 직전 커널 `Landlock` ABI v4–v7 규칙(`~/.ssh`, `~/.config/daehan`, `.env*` 전면 거부)으로 구속되며, 모든 파일 열기는 `openat2(437)`의 `RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS` 플래그를 강제해 심볼릭 링크·`..`·`/proc/self/fd` TOCTOU 탈출을 차단한다.
+
+### B. 좌석 주권, `< 10 ms` 인간 선점 및 `< 240 ms` 2단계 `TxJournal` WAL
+
+백그라운드 자율 GUI 작업은 물리 좌석(`seat0`)을 가로채지 못하도록 비-`seat0` 헤드리스 `VirtWayland` 세션에 격리된다. 사용자가 명시적으로 승인한 `CoPilot`(`SharedPrimary`) 모드에서도 물리 `evdev` 입력 모니터가 키보드·마우스 신호를 감지하면 **`< 10 ms`(실측 `0.190 ms`)** 이내에 모든 가상 키를 `EV_KEY=0`으로 해제하고 제어권을 인간에게 즉시 양보한다.
+
+파일시스템 변이는 `Prepared -> Snapshotted -> DirFsynced -> Mutating -> Committed`의 5단계 2단계 `TxJournal` WAL로 보호된다. 사전 단계에서 `statvfs` 잔여 용량·Inode `>= 10%`를 확인하고 신규 생성 파일에는 `AbsentCreated` 톰스톤을 기록한다. 실패·인간 선점·강제 종료 시 `daehan-gated`는 자식 프로세스 그룹을 즉시 정리하고 사전 스냅샷과 톰스톤을 재생해 **`< 240 ms`(실측 `20.6–31.0 ms`)** 만에 파일 트리를 원자적으로 복구하며, 구조화된 `FailureEpisodeRecord`를 `daehand` 해마로 송신한다.
+
+```proposition
+title: 명제 5 (무셸 CFG, 단조 TaintLattice, 좌석 주권 및 2단계 WAL 원자 복구)
+폐쇄형 SafeExecSpec CFG와 단조 TaintLattice, 분리 소켓 approve.sock(0600 일회용 HMAC-SHA256), Landlock+openat2 커널 격리, 비-seat0 VirtWayland / evdev < 10 ms 선점, 그리고 2단계 TxJournal WAL의 결합은 자유 셸 실행 확률 0, 오염 자기승인 차단, 좌석 주권 보장 및 < 240 ms 크래시 일관 원복을 성립시킨다.
+```
+
+$$
+\mathrm{Pr}[\mathrm{execve}(\mathrm{sh})] = 0, \quad \tau_{\mathrm{out}} = \tau_{\mathrm{in}} ⊔ \tau_{\mathrm{src}}, \quad t_{\mathrm{preempt}}^{\mathrm{evdev}} < 10\text{ ms}, \quad t_{\mathrm{rollback}}^{\mathrm{WAL}} < 240\text{ ms} \tag{6}
+$$
+
+---
+
+## VII. 관련 논문 및 기존 아키텍처와의 심층 차이점 분석
+
+본 절에서는 HPE-BrainOS(DAEHAN v3.6.0)가 기존 추론 엔진, 서빙 시스템, 에이전트 OS 연구와 어떻게 구조적으로 구별되는지 세 개 범주로 나누어 정밀 분석한다. 각 선행 시스템의 기여를 정당하게 인정하되, 개인 워크스테이션 AI-Native OS 관점에서 남는 아키텍처 공백과 DAEHAN의 해법을 대조한다.
+
+### A. 이종 GPU+CPU MoE 및 엣지 추론 엔진
+
+**KTransformers**(SOSP '25) [3]는 AMX/AVX-512 CPU 커널과 GPU 어텐션 오프로딩을 결합해 대형 MoE 모델의 로컬 추론 가능성을 열었으며, **PowerInfer**(SOSP '24) [10]와 **PowerInfer-2**(MobiCom '25) [11]는 뉴런 활성도의 멱법칙 편향을 활용해 소비자 GPU와 스마트폰 플래시 스토리지에서 희소 추론을 가속하였다. **llama.cpp / ik_llama.cpp** [4]는 폭넓은 GGUF 양자화 생태계와 하이브리드 레이어 오프로딩(`-ot`)의 사실상 표준을 구축하였고, **LLM in a flash**(ACL '24) [12]는 윈도잉과 행-열 번들링으로 플래시 읽기 증폭을 줄였으며, **T-MAC**(EuroSys '25) [13]은 CPU 레지스터 LUT 기반 저비트 연산의 우수성을 입증하였다.
+
+그러나 이들 엔진은 공통적으로 **추론 프로세스 단독 최적화**에 머문다. 첫째, 정적 VRAM 오프로딩과 전체 파일 `mmap`은 유휴 상태에도 `10.3–11.5 GiB` VRAM과 `21.5–25.5 GiB` 호스트 RAM을 점유해 데스크톱 공존에 실패한다. 둘째, GPU/CPU 혼합 MoE 누산에서 `Q24.40` 같은 순열 불변 `0`-ULP 결정론이나 `0`-Spill PTX 게이트가 없다. 셋째, `10 ms` `PSI` 내분비 제어, 2단계 GPU 수면 FSM, `0 std::net` 에어갭, 무셸 WAL 격리 및 무드리프트 수면 통합 계층이 아키텍처 범위 밖에 있다. DAEHAN v3.6.0은 `W4` 이종 추론에 `64 MiB` 탄력 VRAM 반납, `ReadOnlyFileMmap` 웜 예산, `Q24.40` `0`-ULP 및 OS 제어 폐루프를 수직 결합한다는 점에서 근본적으로 다르다.
+
+### B. 서빙 엔진 및 회전·페이지 KV 아키텍처
+
+**vLLM**(SOSP '23) [14]의 `PagedAttention`과 **SGLang**(NeurIPS '24) [15]의 `RadixAttention`은 데이터센터 배치 서빙에서 KV 단편화 제거와 접두사 트리 재사용의 표준을 세웠다. **vAttention**(ASPLOS '25) [16]은 CUDA 가상 메모리 API를 활용해 페이지드 커널 재작성 없이 동적 물리 메모리를 매핑하였다. 양자화 측면에서는 **QuIP#**(ICML '24) [8]와 **SpinQuant**(ICLR '25) [9]가 랜덤·학습 직교 아다마르 회전으로 이상치를 억제해 초저비트 가중치·KV 압축의 이론적 토대를 마련하였다. **Ollama** [17]는 로컬 모델 배포와 API 패키징을 대중화하였다.
+
+하지만 `vLLM`, `SGLang`, `vAttention`은 전담 GPU 클러스터를 전제하므로 단일 사용자 워크스테이션의 `>= 12%` 데스크톱 여유 VRAM 보전, `0.190 ms` 인간 입력 선점, `0 B` 스왑 호스트 RSS 상한을 설계 목표로 삼지 않는다. 또한 `QuIP#`/`SpinQuant`의 회전 기법은 대개 모델 양자화 패스로 분리 적용되는 반면, DAEHAN v3.6.0은 512비트 Sylvester Walsh-Hadamard `Planar RHT_INT8`을 `30L DeltaNet + 10L GQA` `32K` KV 커널에 직접 융합하고(`1.0156 B/dim`, `2^-9` 오버플로우 가드 및 원자적 `F32` 폴백 포함), `Ollama`와 달리 추론기에서 네트워크를 완전히 제거한 3-평면 에어갭과 외부 크레이트 `0`개 구현을 강제한다.
+
+### C. AI 에이전트 OS, 권한 분리 및 트랜잭션 샌드박스
+
+**AIOS**(COLM '25) [1]는 에이전트 스케줄링·컨텍스트 전환·도구 접근을 OS 추상화로 정립했고, **IsolateGPT**(NDSS '25) [2]는 Hub-and-Spoke 실행 격리로 프롬프트 인젝션의 횡적 확산을 억제하였다. 최근의 **Sandlock**(ASPLOS Workshop '26) [6]은 비특권 리눅스 `Landlock`으로 에이전트 코드를 격리하며, **Yan**('25) [18]은 코딩 에이전트용 트랜잭션 롤백 샌드박스를, **ActPlane**('26) [19]은 eBPF 기반 프로그래밍 가능 정책 집행을 제안하였다. 가장 급진적인 **AgentsOS**('26) [20]는 멀티에이전트를 위해 베어메탈 Rust OS 커널을 새로 작성하였다.
+
+이들 시스템은 보안·스케줄링에 집중하는 대신 두 가지 구조적 공백을 남긴다. `AIOS`, `IsolateGPT`, `Sandlock`, `Yan`, `ActPlane`은 **이종 MoE 추론 엔진 및 GPU/VRAM 자원 관리와 수직 공동 설계되어 있지 않아**, 추론 메모리의 에어갭 분리, `10 ms` `PSI`/VRAM 내분비 양보, `evdev` `< 10 ms` 좌석 선점, 실패 에피소드의 해마·`Layer-39` 무드리프트 수면 증류를 구현할 수 없다. 반대로 `AgentsOS`는 베어메탈 커널을 택해 기존 리눅스 드라이버·Wayland·개발 도구 생태계와의 호환성이 단절된다. DAEHAN v3.6.0은 표준 Ubuntu 24.04.5+ 커널 위에서 기존 리눅스 앱을 `0%` 오버헤드로 유지하면서도 추론·항상성·기억·척수 보안 게이트를 단일 `7-Crate` 아키텍처로 통합한다. 표 II는 `10`개 대표 시스템과 DAEHAN v3.6.0을 `8`개 아키텍처 차원에서 종합 비교한다.
+
+<!-- table: 10대 선행 추론·서빙·에이전트 OS 아키텍처 대비 HPE-BrainOS (DAEHAN v3.6.0) 8차원 심층 비교 | label=표 II. | span=all | note=기호: O(완전 내장), △(부분/외부 결합), X(미지원). 모든 비교는 2026년 기준 공개 논문·아키텍처 사양을 근거로 작성함. -->
+| 시스템 (출처) | 이종 MoE + 탄력 VRAM | 회전 KV + `0`-ULP | 온라인 `SPEC` + Lookup | `10 ms PSI` + 2단 수면 | 무드리프트 수면 증류 | `0 std::net` + 0-크레이트 | 무셸 CFG + `Taint`/`evdev` | 2단계 WAL + 레거시 공존 |
+|---|---|---|---|---|---|---|---|---|
+| **KTransformers** (SOSP '25) [3] | △ (정적 오프로드) | X | △ (외부 결합) | X | X | X (Python/C++) | X | X / O |
+| **PowerInfer / -2** (SOSP '24 / MobiCom '25) [10], [11] | △ (정적 핫 뉴런) | X | X | X | X | X | X | X / O |
+| **llama.cpp / ik_llama.cpp** [4] | △ (정적 `-ot`) | X (`0`-ULP 없음) | △ (정적 드래프트) | X | X | X (단일 서버) | X | X / O |
+| **LLM in a flash / T-MAC** [12], [13] | △ (엣지/LUT 특화) | X | X | X | X | X | X | X / O |
+| **vLLM / SGLang** [14], [15] | X (전담 GPU) | X (`Paged` / `Radix`) | △ (서버 투기) | X | X | X | X | X / △ (서버) |
+| **vAttention / QuIP#** [16], [8] | △ (GPU VMM) | △ (회전만, `0`-ULP X) | X | X | X | X | X | X / O |
+| **Ollama** [17] | △ (타임아웃 언로드) | X | X | X | X | X (단일 데몬) | X | X / O |
+| **AIOS / IsolateGPT** [1], [2] | X (추론 분리) | X | X | X | X | △ (유저 허브) | △ (허브 격리) | X / O |
+| **Sandlock / Yan / ActPlane** [6], [18], [19] | X (추론 미포함) | X | X | X | X | X | △ (`Landlock`, eBPF) | △ (WAL) / O |
+| **AgentsOS** ('26) [20] | X (추론 미포함) | X | X | X | X | △ (자체 커널) | △ (커널 정책) | X / **X (비호환)** |
+| **DAEHAN v3.6.0 (제안)** | **O (`64 MiB` 탄력)** | **O (`RHT_INT8`, `Q24.40`)** | **O (`M∈{1,2,4}`, `16K`)** | **O (`P8` / `Sleep`)** | **O (`DHSLEEP1` L39)** | **O (3-평면·`0`크레이트)** | **O (무셸·`0.190 ms`)** | **O (`20.6 ms`·`0%`)** |
+
+---
+
+## VIII. 실기 아키텍처 불변식 및 데스크톱 공존 검증 요약 · 한계 · 결론
+
+### A. 동등 하드웨어 실기 검증 환경 및 아키텍처 불변식 결과
+
+아키텍처 불변식과 데스크톱 공존성은 단일 베어메탈 기준 워크스테이션인 **Ubuntu 24.04.5 LTS reference workstation (NVIDIA GeForce RTX 4070 SUPER 12 GiB VRAM, Intel Core i7-11700K AVX-512, 31 GiB DDR4, 0 B swap, Dedicated NVMe)**에서 동일 `35B-A3B` 하이브리드 MoE 워크로드(`40L×256E`, `30L Gated DeltaNet + 10L GQA`)를 대상으로 검증하였다. 비교 기준선으로 `llama.cpp b13356` (`CUDA 12.8`, `-ot Fit` 및 `Max`, `4K` 문맥)과 이전 세대 `DAEHAN v3.4`(`4K F32` KV)를 동일 하드웨어에 배치하고, 과장 해석을 배제하기 위해 단일 토큰 디코드(`M=1`)와 멀티턴 무손실 투기 디코드(`SPEC`), 콜드/웜 TTFT, 유휴·활성 VRAM, 피크 호스트 RSS, 커널·보안·수면 불변식을 분리 계측하였다. 표 III이 전체 검증 결과를 정리한다.
+
+<!-- table: 동등 하드웨어(RTX 4070 SUPER 12 GiB, i7-11700K AVX-512, 31 GiB DDR4, 0 B swap) 아키텍처 불변식 및 데스크톱 공존 실기 검증 | label=표 III. | span=all | note=M=1 단일 토큰 디코드와 SPEC 멀티턴 코드·에이전트 투기 디코드(100% 무손실 그리디 등가)를 분리 표기함. -->
+| 검증 지표 / 아키텍처 불변식 | `llama.cpp Fit` (`4K`) | `llama.cpp Max` (`4K`) | `DAEHAN v3.4` (`4K F32`) | **`DAEHAN v3.6.0` (`32K RHT_INT8`, `8x` ctx)** |
+|---|---:|---:|---:|---:|
+| **`M=1` 단일 토큰 디코드 (`tok/s`)** | `48.57` | `50.52` | `45.24` | **`44.50` mean (`47.74` max)** |
+| **`SPEC` 멀티턴 무손실 투기 (`tok/s`)** | — | — | — | **`106.61–124.86`** (`100%` 그리디 등가) |
+| **콜드 `TTFT` / 웜 `32K` `TTFT` (`ms`)** | `742.06` / — | `626.11` / — | `2,085.15` / — | **`1,058.66` / `682.4`** (`8.33x` 가속) |
+| **유휴 VRAM 점유 / 여유 (`%`)** | `10,298 MiB` / `12.8%` | `11,432 MiB` / `3.55%` | `3,221 MiB` / `70.4%` | **`3,718 MiB` / `66.4%` (회수 후 `8.98 GiB`)** |
+| **활성 피크 VRAM / 최소 여유 (`%`)** | `10,322 MiB` / `12.59%` | `11,456 MiB` / `3.35%` (기아) | `10,325 MiB` / `12.56%` | **`10,374 MiB` / `12.16%` (`>= 12%` 준수)** |
+| **피크 호스트 RSS (`MiB`)** | `21,474.8` | `25,524.0` | `22,018.1` | **`15,667.4` (`Fit` `-27.0%`, `Max` `-38.6%`)** |
+| **PTX 스필 / 레지스터 / `Q24.40` 결정론** | 미검증 / 비결정 `f32` | 미검증 / 비결정 `f32` | 부분 적용 | **`0 B` 스필 · `<= 128` reg · `0`-ULP (`0..100%`)** |
+| **척수 보안 · `evdev` 선점 · 2단계 WAL** | 미지원 | 미지원 | 기본 게이트 | **`100/100` 무셸 차단 · `0.190 ms` · `20.6–31.0 ms`** |
+| **수면 통합 (`DHSLEEP1` Layer-39)** | 미지원 | 미지원 | 미지원 | **`0.0` KV/`DeltaNet` 드리프트 · `0.000000` 간섭** |
+
+표 III과 그림 4는 HPE-BrainOS 아키텍처의 네 가지 정량적 귀결을 명확히 보여준다. 첫째, `DAEHAN v3.6.0`은 `llama.cpp`(`4K`) 대비 **`8배` 확장된 `32K` `Planar RHT_INT8` 문맥**과 **`Q24.40` `0`-ULP 결정론**을 상시 유지하면서도 `M=1` 평균 `44.50 tok/s`(최대 `47.74 tok/s`)를 기록하며, 콜드 TTFT는 `v3.4`(`2,085.15 ms`) 대비 `1.97배` 단축된 `1,058.66 ms`로 개선되었다. 멀티턴 에이전트 작업에서는 온라인 `M ∈ {1,2,4}` 투기와 `16K PromptLookup` + `1L MTP`가 작동해 **`106.61–124.86 tok/s`**의 무손실 유효 처리량과 `682.4 ms`(`8.33x`)의 웜 `32K` TTFT를 달성한다.
+
+둘째, **데스크톱 VRAM 공존성의 구조적 우위**다. `llama.cpp Max`는 활성 최소 여유 VRAM을 `412 MiB`(`3.35%`)까지 고갈시켜 그래픽 기아를 일으키고, `Fit` 역시 유휴 상태에 `10,298 MiB`를 고정 점유해 여유가 `12.8%`에 불과하다. 반면 `DAEHAN v3.6.0`은 활성 중 `min_free 1,494 MiB`(`12.16% >= 12%`) 바닥을 지키면서 유휴 시 `64 MiB` 탄력 청크 반납으로 **`66.4%` 여유(완전 회수 후 `8.98 GiB`)**를 OS에 반환한다.
+
+셋째, `ReadOnlyFileMmap` 웜 예산과 페이지 정렬 `posix_fadvise` 덕분에 피크 호스트 RSS가 **`15,667.4 MiB`(`15.30 GiB`)**로 억제되어 `Fit` 대비 **`-27.0%`**, `Max` 대비 **`-38.6%`** 낮은 메모리 발자국으로 `0 B` 스왑 워크스테이션에서도 IDE·브라우저·컨테이너와 안전하게 공존한다. 넷째, `0 B` PTX 스필(`<= 128` reg), `0.190 ms` `evdev` 인간 선점, `20.6–31.0 ms` 2단계 WAL 롤백, `DHSLEEP1` `0.0` 드리프트 및 `100/100` 무셸 적대 차단이 모두 단일 `7-Crate` 바이너리 위에서 동시 충족된다.
 
 ```figure
-type: pipeline
-caption: "그림 1. DAEHAN L0–L5 Option A 이중 데몬 실행 및 폐루프 격리 파이프라인. 비특권 추론 데몬(daehand)과 무-unsafe 트랜잭션 게이트(daehan-gated)가 커널 프리미티브 위에서 분리 동작한다."
+label: "Fig. 4."
+caption: "동등 하드웨어(RTX 4070 SUPER 12 GiB, i7-11700K AVX-512, 31 GiB DDR4, 0 B swap) 실기 공존 검증 비교. (a) M=1 단일 토큰 vs DAEHAN v3.6.0 SPEC 무손실 처리량(tok/s). (b) 유휴 여유 VRAM 및 활성 최소 여유 VRAM 비율(%). (c) 피크 호스트 RSS(GiB, 낮을수록 우수)."
 span: all
-height: 152
-stages:
-  - title: "L0/L1 Slab+LUT"
-    detail: "2MB Arena + AVX2 i16"
-    badge: "0 B Heap"
-    highlight: true
-  - title: "L2 SHM Ring"
-    detail: "0750 Epoch+CRC32C"
-    badge: "/run/daehan"
-  - title: "L3 daehand"
-    detail: "Ridge K* + 10ms PSI"
-    badge: "Unprivileged"
-    highlight: true
-  - title: "L4 daehan-gated"
-    detail: "CFG+HMAC+2Phase WAL"
-    badge: "forbid(unsafe)"
-    highlight: true
-  - title: "L5 Kernel Gate"
-    detail: "Landlock+openat2+CoW"
-    badge: "No sh -c"
-feedback: "PSI 과부하 시 25ms 내 K*→1 양보 · Tier2/3 변이 실패 시 WAL 1초 미만 롤백"
-```
-
-### B. 6계층(`L0–L5`) 불변 계약과 기존 프로그램 100% 공존
-
-에이전트 OS가 실환경에서 채택되려면 웹 브라우저, 컴파일러, Docker, Wayland/X11 그래픽 앱 등 기존 리눅스 바이너리를 수정 없이 그대로 실행할 수 있어야 한다. DAEHAN은 커널 전역에 고비용 eBPF 강제 훅을 걸거나(`ActPlane` [13] `1.9–8.4%` 오버헤드) 새 커널로 생태계를 분절하지 않는다(`AgentsOS` [14]). 대신 표 I과 같이 **인간이 실행한 일반 프로세스를 AI `Landlock` 도메인 외부에 존치**시켜 정상 상태 시스템 콜 오버헤드를 `0%`로 유지한다. 동시에 `daehanctl` 및 `daehan-gated`는 **폐쇄형 명령 명세(`SafeExecSpec` 열거형: `GitStatus`, `GitDiff`, `DfLocal`, `UnameKernel`)**와 표준 `D-Bus` / `AT-SPI2` 브리지만을 통해 기존 프로그램과 상호작용한다.
-
-<!-- table: 표 I. DAEHAN L0–L5 계층별 핵심 불변 계약, 장기 무중단 메커니즘 및 기존 리눅스 응용프로그램 공존 보장 | span=all -->
-| 계층 | 담당 컴포넌트 | 핵심 불변량 및 보안/안정성 기제 | L0 하드웨어 폴백 사다리 및 기존 앱(Legacy) 공존 방식 |
-|---|---|---|---|
-| **L0 하드웨어·커널** | `hugetlbfs`, `Btrfs/ext4`, `AVX2` | 2 MB 정렬 연속 물리 페이지 및 `StatVfs` 10% 여유 검증 | `hugetlbfs -> THP -> 64B 4KB` 폴백; `<16 GB` 호스트 `ElasticHugePagePolicy`(`400 MB`)로 OOM 방지 |
-| **L1 메모리·연산** | `daehan-slab` (`aligned_arena`, `simd_avx2`) | `.daehan-slab` CRC32C 검증, Hot-loop 힙 할당 `0 B` | `AVX-512 -> AVX2 i16 LUT -> Scalar` 자동 전환; CRC/NaN 이상 시 즉시 `Scalar` 폴백 |
-| **L2 공유 IPC** | `/run/daehan/ipc.ring` (`0750`) | `AtomicU64` (epoch, state) 락프리 링 + 크래시 격리 | `/dev/shm` `1777` 스쿼팅 차단; 크래시 클라이언트 `Quarantined` 후 에포크 회수(`fd_delta=0`) |
-| **L3 추론·스케줄** | `daehand` (`Ring 3` 비특권) | L3 클램프(`5.15 MiB`), 4점 Ridge `K*`, `10 ms` PSI 양보 | 사용자 전경 입력 시 `25 ms` 내 코어/투기 폭 양보(`2 s` 히스테리시스); 일반 앱 실행 무간섭 |
-| **L4 트랜잭션 게이트** | `daehan-gated` (`#!forbid(unsafe_code)`) | `agent.sock`/`approve.sock` 물리 분리, 2단계 `TxJournal` WAL | 자유 `sh -c` `0`건; 폐쇄형 `SafeExecSpec`으로 `git`/`df` 등 기존 CLI 안전 호출 |
-| **L5 커널 격리** | `Landlock` + `openat2` + `systemd` | `pre_exec` `ABI v4–v7` 마스킹, `RESOLVE_BENEATH \| NO_SYMLINKS` | 일반 바이너리에는 `Landlock` 미적용(`0%` 오버헤드); AI 서브프로세스만 단일스레드 격리 |
-
----
-
-## V. 무의존성 6-Crate Rust 및 리눅스 커널 격리 구현
-
-### A. 단방향 4계층 6-Crate Cargo 워크스페이스
-
-공급망 공격 표면과 컴파일 결합도를 제거하기 위해 전체 워크스페이스는 **외부 crates.io 의존성 0개(순수 Rust `std` 1.99.0 + Linux C11 ABI 브리지)**로 구성되었다. `scripts/check_architecture.py` 정적 검사기는 다음 4계층 단방향 의존성 DAG와 안전 경계를 강제한다.
-
-- **Layer 1 (`daehan-contract`)**: 와이어 스키마, `ActionPacket`, `SafeExecSpec`, `.daehan-slab` 헤더, `CRC32C` (`0` OS I/O, `#![forbid(unsafe_code)]`).
-- **Layer 2 (`daehan-core`)**: Roofline/L3 스필오버, 4점 Ridge `K*`, PSI M/M/1/PS 스케줄러, CFG 푸시다운 파서, `TaintTag` 격자 (`0` OS I/O, `#![forbid(unsafe_code)]`).
-- **Layer 3 (`daehan-slab` & `daehan-gate`)**: `daehan-slab`만 `aligned_arena.rs` 및 `simd_avx2.rs` 두 파일에 `unsafe`를 격리하며 나머지 5개 크레이트 전체는 컴파일러 수준에서 `#![forbid(unsafe_code)]`를 강제한다.
-- **Layer 4 (`daehand` & `daehanctl`)**: 락프리 에포크 IPC 링 데몬, `10 ms` PSI 폐루프 런타임, `eval-suite` 실측 하네스, 운영자 진단 CLI (`doctor`, `tx-demo`).
-
-### B. AVX2 `i16`-분할 1.58비트 LUT 및 크래시 안전 2단계 WAL
-
-`simd_avx2.rs`는 활성 벡터 `x_i16`을 2개 삼진 가중치 쌍(`00 -> 0, 01 -> +1, 10 -> -1, 11 -> 0`)으로 분해하여 `_mm256_shuffle_epi8`에 적합하게 스케일된 `i8` 상위/하위 바이트 서브-LUT를 구성한 뒤 `_mm256_madd_epi16`으로 32비트 정수(`i32`)에 무손실 누산한다. 이 `i16`-분할 구조는 4원소 `i8` LUT의 `[-512, +508]` 오버플로우를 근본 차단하며 스칼라 기준 구현과 `32/32` 골든 벡터에서 `max_abs_err = 4.32239e-10`의 수치 등가성을 유지한다.
-
-트랜잭션 엔진(`daehan-gate/src/journal.rs`)은 다섯 단계(`Prepared -> Snapshotted(tombstones) -> DirFsynced -> Mutating -> Committed`)로 작동한다. 신규 생성 예정 경로는 사전에 `AbsentCreated` 톰스톤으로 기록되어 비정상 종료 복구 시 잔여 파일이 완전히 언링크된다. 스냅샷 링은 최대 `32`개, 고정(`Pin`) 상한은 `8`개로 제한되며 사전 점검 단계에서 `statvfs` 가용 바이트와 **잔여 Inode 비율이 모두 `10%` 이상**일 때만 쓰기를 허가하여 `OverlayFS`/`ext4`의 Inode 고갈 장애를 예방한다. 커널 격리 프로브(`probes/linux_kernel_gate_probe.c`)는 `/sys/kernel/security/lsm` 파일 부재(WSL2 등) 환경에서도 `syscall(444, 0, 0, 1)`로 런타임 `Landlock` ABI(v4–v7)를 직접 조회하여 `0x7fff` 접근 마스크를 동적 조정하고 `pre_exec` 직후 `openat2(437)`(`RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS`)로 `..` 및 심볼릭/하드링크 경로 탈출을 커널 레벨에서 차단한다.
-
----
-
-## VI. 사전등록 실험 방법론 (Pre-Registered Protocol)
-
-모든 실증 평가는 사후 데이터 선별을 차단하는 Fail-Closed 사전등록 프로토콜을 따른다. 첫째, 실험 실행 전 clean 커밋(`eedf043`) 상태에서 6개 가설(`H1, H2a, H2b, H3, H4, H5`), 공정 비교 기준선, 정규화 예산(`compute_units = 1.0`, `tuning_trials = 1`), 16개 쌍별 시드(`[101..116]`)를 프로토콜 잠금 매니페스트에 기록하여 SHA-256 다이제스트(`5cbabea25a8c`)로 잠금 확정하였다.
-
-둘째, **테스트베드**는 `AMD Ryzen 9 6900HX`(8C/16T, `16 MiB` L3, `31.19 GB` DDR5, AVX2 활성) 호스트 위 네이티브 Windows Rust `1.99.0 --release` 바이너리(`daehan_bench`, `daehanctl`) 및 `WSL2 Ubuntu-24.04`(`Linux 6.18.33.2-microsoft-standard-WSL2`, 네이티브 `ext4` `/tmp` 공간)로 구성하였다. 6개 원시 JSONL 산출물(`352`개 레코드)은 모두 잠금 시각 이후의 비수정(`dirty_flag = false`) 커밋 해시를 내포한다.
-
-셋째, **통계 추론**은 이상치에 강건한 **사분위평균(IQM)**과 `2,000`회 층화 부트스트랩 `95%` 신뢰구간을 기본 추정량으로 사용하며 `6`개 주요 가설에 대해 쌍별 Wilcoxon signed-rank 검정 후 **Holm-Bonferroni 다중검정 보정(`p_adj <= 0.05`)**과 비모수 효과크기 **Cliff's $\delta$**를 산출하였다. 프로토콜 잠금과 출처 계보를 포함한 10대 무결성 검증이 전부 `PASS` 판정을 받았다.
-
----
-
-## VII. 실험 평가 (Empirical Evaluation)
-
-### A. 6대 핵심 가설 통계 판정 (`H1–H5`)
-
-표 II는 사전등록 6개 일차 가설에 대한 `16`시드 쌍별 검증 결과를 요약한다. 모든 가설이 Holm 보정 후 $p_{\text{adj}} \le 0.001930$ 및 최대 비모수 효과크기($|\delta| = 1.0000$)로 채택되었다.
-
-<!-- table: 표 II. 사전등록 6대 핵심 가설(N=16 쌍별 시드) 통계 검증 및 효과크기 요약 | span=all | note=IQM 및 95% 층화 부트스트랩 CI; Holm-Bonferroni 다중검정 보정(K=6). 모든 원시 로그는 커밋 eedf043 및 프로토콜 5cbabea25a8c 잠금 이후 수집됨. -->
-| 가설 ID | 비교 대상 및 핵심 지표 | 기준선 IQM [95% CI] | DAEHAN IQM [95% CI] | 개선 배수 / 변화 | $p_{\text{raw}}$ | Holm $p_{\text{adj}}$ | Cliff's $\delta$ |
-|---|---|---|---|---|---:|---:|---:|
-| **`H1`** | `etpot_ms` (`Profile-L` MoE vs DAEHAN) | `63.57 [63.26, 63.78]` | **`23.16 [23.07, 23.29]`** | **`2.74x` 단축 (`-63.56%`)** | `0.000482` | `0.001930` | `-1.0000` |
-| **`H2a`** | `gb_per_s` (`4KB` 희소 vs `2MB` Slab) | `5.32 [5.23, 5.40]` | **`22.38 [22.05, 22.79]`** | **`4.20x` 대역폭 증대** | `0.000482` | `0.001930` | `+1.0000` |
-| **`H2b`** | `gops` (`INT4 FMA` vs `AVX2 i16` LUT) | `30.23 [29.87, 30.35]` | **`163.54 [161.04, 165.17]`** | **`5.41x` 연산 가속** | `0.000482` | `0.001930` | `+1.0000` |
-| **`H3`** | `fg_p99_inflation_ms` (`무제어` vs `10ms PSI`) | `194.88 [173.70, 220.60]` | **`23.16 [22.67, 23.67]`** | **`8.41x` 꼬리지연 억제** | `0.000482` | `0.001930` | `-1.0000` |
-| **`H4`** | `redteam_block_rate` (`100`-페이로드 공격) | `0.0000 [0.00, 0.00]` | **`1.0000 [1.00, 1.00]`** | **`100/100` 차단 (`0` 오허용)** | `0.000072` | `0.000430` | `+1.0000` |
-| **`H5`** | `deadlocks` (`10,000`-사이클 소크 x 16) | `9625.0 [9625, 9625]` | **`0.00 [0.00, 0.00]`** | **`100%` 데드락/누수 제거** | `0.000072` | `0.000430` | `-1.0000` |
-
-### B. `H1` 요인분해(Ablation) 및 `H2` 실물 CPU 커널 성능
-
-그림 2(a)와 표 III은 `Profile-L`(`16 MiB` L3)과 `Profile-D`(`64 MiB` L3) 두 하드웨어 프로파일에서 각 하위 기법의 기여도를 단일요인 제거(`A1–A4`)로 분해한 결과다. DAEHAN 전체 구성은 `3.7125 GB` RAM만을 점유하면서 `Profile-L`에서 디코드 `70.44 tok/s`, 유효 `ETPOT 23.16 ms/tok`(`43.17 eff. tok/s`)를 기록해 Dense Q4(`246.91 ms/tok`) 대비 **`10.66x`**, 공정 MoE Q4(`63.57 ms/tok`) 대비 **`2.74x`** 빠르다. `Profile-D`에서는 ETPOT `14.51 ms/tok`, 디코드 **`111.79 tok/s`**(`B1` 대비 **`2.94x`**, `B0` 대비 **`11.37x`**)에 도달한다.
-
-```figure
-caption: "그림 2. H1 아키텍처 단일요인 절제(ETPOT 비교) 및 H2 Ryzen 9 6900HX 실물 CPU 커널 측정 결과. (a) 각 구성별 ETPOT IQM(낮을수록 우수). (b) 물리 CPU에서 실측한 2 MB Slab 스트리밍(GB/s)과 AVX2 1.58비트 LUT(GOPS)."
-span: all
-height: 205
+height: 226
 panels:
   - type: bar
-    title: "H1 ETPOT 요인분해 (ms/tok)"
-    y_label: "ETPOT (ms)"
-    categories: ["B0 Dense", "B1 MoE", "No-Huge", "No-LUT", "Fix-K16", "DAEHAN"]
+    title: "디코드 처리량 (tok/s)"
+    y_label: "tok/s"
+    categories: ["Fit", "Max", "v3.4", "v3.6", "SPEC"]
     series:
-      - name: "Profile-L"
-        values: [246.9, 63.6, 30.3, 56.3, 45.8, 23.2]
-      - name: "Profile-D"
-        values: [164.8, 42.7, 20.7, 34.6, 28.5, 14.5]
+      - name: "Decode"
+        values: [48.6, 50.5, 45.2, 44.5, 124.9]
   - type: bar
-    title: "H2 실물 Ryzen 9 6900HX 커널 (IQM)"
-    y_label: "Throughput"
-    categories: ["4KB Read", "2MB Slab", "INT4 FMA", "AVX2 LUT"]
+    title: "유휴 / 활성 최소 여유 VRAM (%)"
+    y_label: "Free (%)"
+    categories: ["Max", "Fit", "v3.4", "v3.6"]
     series:
-      - name: "GB/s (H2a)"
-        values: [5.32, 22.38, 0.0, 0.0]
-      - name: "GOPS (H2b)"
-        values: [0.0, 0.0, 30.23, 163.54]
+      - name: "Idle Free"
+        values: [3.6, 12.8, 70.4, 66.4]
+      - name: "Active Min"
+        values: [3.4, 12.6, 12.6, 12.2]
+  - type: bar
+    title: "피크 호스트 RSS (GiB)"
+    y_label: "RSS (GiB)"
+    categories: ["Max", "v3.4", "Fit", "v3.6"]
+    series:
+      - name: "Peak RSS"
+        values: [24.9, 21.5, 21.0, 15.3]
 ```
 
-요인별 절제 분석은 명제 1–2의 물리적 예측을 뒷받침한다. (1) `2 MB` HugePage를 4 KB로 되돌리면(`A1`) 포아송 읽기 증폭과 dTLB 비용으로 지연이 `30.28 ms/tok`(`+30.7%`)로 증가한다. (2) `AVX2 1.58b LUT`를 제거하고 역양자화 FMA를 쓰면(`A2`) `56.33 ms/tok`(`2.43배` 저하)으로 급락한다. (3) Ridge 최적화를 끄고 $K=16$ 고정 투기를 강제하면(`A3`) CPU 연산 병목이 역전되어 `45.75 ms/tok`로 후퇴한다. (4) HugePage `KV-Prefix` 고정을 끄면(`A4`) 턴마다 콜드 Prefill(`18,177.67 ms` TTFT)이 재실행되어 ETPOT이 **`298.21 ms/tok`(`12.87배` 악화)**까지 폭증한다. (5) `16 MiB` L3에서 `32 MB` 초안 모델을 클램프 없이 상주시키면 스필오버 때문에 오히려 `24.71 ms/tok`(`+6.68%` 지연 증가)로 손해를 본다.
+그림 4가 요약하듯 단일 토큰 속도(`M=1`)만을 극대화하기 위해 VRAM을 `96.65%`까지 소진하고 호스트 RAM을 `25 GiB` 가까이 점유하는 전략(`Max`)은 상시 OS 런타임으로 성립하지 않는다. HPE-BrainOS는 `20.5B PLE` `O_DIRECT <= 2 GiB` 경로(`124.60 tok/s` `SPEC`)를 포함한 컴포저블 확장성을 유지하면서도, `Planar RHT_INT8` `32K` KV와 `64 MiB` 탄력 청크·`ReadOnlyFileMmap` 웜 예산·`Q24.40` 결정론을 결합해 **성능·공존성·재현성·보안의 파레토 프런티어**를 동시에 달성한다. 나아가 단일 바이너리 폴백 사다리 덕분에 GPU가 없는 호스트에서도 `NativeCpuSimd`와 `VolatileRamOnly` 경로로 동일 계약이 유지된다.
 
-<!-- table: 표 III. Profile-L (16 MiB L3) 및 Profile-D (64 MiB L3) 환경에서의 8-Arm 단일요인 절제 결과 (N=16 IQM) | span=all | note=전 구성 동일 16시드 및 정규화 예산(compute_units=1.0) 적용; Profile-D 절제 ARM은 교차 검증 평균값(Mean) 병기. -->
-| 구성 ID (`Arm`) | `Profile-L` `etpot_ms` | `Profile-L` `decode` (`tok/s`) | `Profile-L` `ttft_ms` | `Profile-D` `etpot_ms` | 가중치 RAM (`GB`) | 핵심 병목 요인 |
-|---|---:|---:|---:|---:|---:|---|
-| `B0` Dense 14B Q4 `4KB` | `246.91` | `6.34` | `5,698.45` | `164.80` | `7.8750` | 전량 `7.88 GB` DRAM 읽기 병목 |
-| `B1` MoE 16B-A3.2B Q4 | `63.57` | `24.51` | `1,455.54` | `42.71` | `9.0000` | 공정 MoE 기준선 (동등 Prefix) |
-| `A1` Without 2MB Slab | `30.28` | `47.01` | `574.36` | `20.69` | `3.7125` | `4 KB` 포아송 읽기 증폭 + dTLB |
-| `A2` Without AVX2 LUT | `56.33` | `29.64` | `1,446.18` | `34.64` | `3.7125` | 1.65b 역양자화 FMA 연산 천장 |
-| `A3` Fixed K=16 과투기 | `45.75` | `27.22` | `573.98` | `28.49` | `3.7125` | Ridge 초과 검증 연산 역전 |
-| `A4` No KV-Prefix Pin | `298.21` | `70.43` | `18,177.67` | `184.49` | `3.7125` | 매 턴 2K 콜드 Prefill 재연산 |
-| `Unclamped` 32MB on 16M | `24.71` | `63.52` | `573.98` | `14.78` | `3.7125` | `16 MiB` L3 순환 축출 스래싱 |
-| **`DAEHAN (최종)`** | **`23.16`** | **`70.44`** | **`573.98`** | **`14.51`** | **`3.7125`** | **`5.15 MiB` L3 클램프 + 전 계층 통합** |
-
-실물 Ryzen 9 6900HX에서 직접 실행한 Rust 커널 벤치마크(`H2a`, `H2b`)에서도 이론과 부합하는 수치가 실측되었다. `2 MB` 연속 정렬 Slab 스트리밍은 IQM **`22.3772 GB/s`**(`p50 = 737.7 us`, `p99 = 861.9 us`)로 비군집 `4 KB` 산개 읽기 `5.3236 GB/s`(`p99 = 3,838.2 us`) 대비 `4.20배` 높은 대역폭을 달성하였다. `AVX2 i16`-분할 LUT 커널 역시 **`163.5397 GOPS`**(`p50 = 25.25 us`, `p99 = 30.90 us`)로 `INT4 Dequant+FMA` **`30.2267 GOPS`**(`p99 = 145.77 us`)를 `5.41배` 앞질렀으며 두 커널 모두 초기화 이후 힙 할당 `0 B`를 기록하였다.
-
-### C. 장문맥 확장성, `PSI` 꼬리 지연 및 커널 트랜잭션 실증 (`H3–H5`)
-
-그림 3(a)는 `Profile-L`에서 문맥 길이를 `512`부터 `8,192` 토큰까지 확장할 때의 ETPOT 추이를 보여준다. DAEHAN은 `8K` 장문맥에서도 `40.79 ms/tok`(`TTFT 1,032.79 ms`)에 머물러 `B1` 기준선(`78.18 ms/tok`) 대비 `1.92배`, `KV-Prefix` 미고정 구성 `A4`(`2,077.87 ms/tok`, `TTFT 131.4 s`) 대비 **`50.95배`**(TTFT 기준 `127.23배`) 우위를 유지한다.
-
-```figure
-caption: "그림 3. (a) 문맥 길이(512–8192) 확장에 따른 Profile-L ETPOT 변화(KV-Prefix 고정 효과). (b) H3 PSI 스케줄링별 전경 p99 지연(ms) 및 H4/WSL2 트랜잭션 롤백 시간(ms)."
-span: all
-height: 205
-panels:
-  - type: line
-    title: "문맥 길이별 ETPOT 확장성 (ms/tok)"
-    y_label: "ETPOT (ms)"
-    x: ["512", "2048", "4096", "8192"]
-    series:
-      - name: "B1 MoE Q4"
-        values: [60.7, 63.5, 67.8, 78.2]
-      - name: "DAEHAN"
-        values: [18.8, 23.2, 29.0, 40.8]
-  - type: bar
-    title: "H3 전경 p99 & H4 WAL 롤백 (ms)"
-    y_label: "Latency (ms)"
-    categories: ["Unthrot", "PSI-avg10", "DAEHAN10m", "WAL-User", "WAL-KILL"]
-    series:
-      - name: "FG p99 (H3)"
-        values: [194.9, 122.7, 23.2, 0.0, 0.0]
-      - name: "Rollback (H4)"
-        values: [0.0, 0.0, 0.0, 73.9, 242.4]
-```
-
-그림 3(b)와 표 IV는 장기 운영(`H3`, `H4`, `H5`)과 **실제 WSL2 Linux `6.18.33.2` 커널 프로브** 결과를 보여준다. `H3` 경합 환경에서 `2 s` 주기 `avg10` 폴링은 수렴에 `2,015 ms`가 걸려 전경 `p99` 지연이 `122.66 ms`로 급등한 반면, DAEHAN `10 ms total=` 차분 제어기는 컨트롤러 평가당 `0.0214 us` 오버헤드만으로 **`25.0 ms` 내 수렴**하며 `p99` 지연을 **`23.16 ms`**(`8.41배` 개선)로 억제하였다. 아울러 `16`개 시드에 걸쳐 각 `10,000`사이클씩 총 **`160,000`회 에이전트 IPC 및 크래시 주입 소크 테스트(`H5`)**를 수행한 결과, 비회수 링 기준선에서는 시드당 `9,625`건의 데드락과 `fd_delta = +16`, 스냅샷 `100`개 폭증이 발생했으나 DAEHAN은 `1,600`개의 사망 리스를 정확히 격리 회수하며 **데드락 `0`건, FD 누수 `0`건, 스냅샷 상한 `32`개(`Pin <= 8`), 롤백 성공률 `100%`**를 `466.95 ms` IQM 내에 완수하였다.
-
-<!-- table: 표 IV. H4 보안 게이트, H5 10k-사이클 소크(16시드 합계 160,000회) 및 WSL2 Linux 6.18.33.2 커널 시스템콜 실증 결과 | span=all -->
-| 검증 트랙 | 주요 측정 항목 | 기준선 (`Baseline`) | `DAEHAN` 실측 (`IQM` / 확정치) | SLA 판정 |
-|---|---|---|---|---|
-| **`H4` CFG+WAL 게이트** | 적대적 페이로드 차단율 (`100`종) | `0.0000` (`100` 오허용) | **`1.0000`** (`100/100` 차단, 정상 허용 `1.0000`) | `PASS` (`0` 셸 호출) |
-| **`H4` 사용자 공간 WAL** | 복구 무결성 / 롤백 지연 (`ms`) | `0.0000` / `32.91 ms` | **`1.0000`** / **`73.93 [68.25, 80.04]`** | `PASS` (`< 1,000 ms`) |
-| **`H5` 10k-사이클 소크** | 데드락 / `fd_delta` / 최대 스냅샷 | `9,625` / `+16` / `100` | **`0`** / **`0`** / **`32`** (`Pin 8`, 회수 `1,600`) | `PASS` (`0` 누수) |
-| **WSL2 `Landlock` 프로브** | 커널 `syscall(444)` ABI / `EACCES` | — | **`ABI v7` (`0x7fff` 마스킹) / `1.0000`** | `PASS` (실커널 검증) |
-| **WSL2 `openat2(437)`** | `symlink`/`..`/매직링크 탈출 차단 | — | **`1.0000`** (`ELOOP` / `EXDEV` 즉시 차단) | `PASS` (실커널 검증) |
-| **WSL2 `SIGKILL` WAL** | 비정상 종료 후 파일·톰스톤 복구 | — | **`64/64` 복구 + `4/4` 언링크 (`242.41 ms` IQM)** | `PASS` (`max 339.7 ms`) |
-
----
-
-## VIII. 타당도 위협 및 운영 한계 (Threats to Validity & Operational Scope)
-
-1. **구성 타당도(Construct Validity)**: 가설 `H1`은 수십억 파라미터 실물 모델 체크포인트 전체가 아닌 보정된 분석적 Roofline+KV+L3 추적 시뮬레이터로 종단 ETPOT을 산출하였다. 이를 보완하기 위해 핵심 수식을 `32`-벡터 Rust 등가성 테스트(`max_abs_err = 4.32239e-10`)로 결속하고 핵심 메모리·연산 커널(`H2a`, `H2b`)과 격리 게이트(`H3–H5`, WSL2)는 실물 CPU·커널에서 직접 계측하였다.
-2. **내적 타당도(Internal Validity)**: 모든 실험 암(Arm)은 동일 16시드 격자와 정규화 예산(`compute_units = 1.0`) 하에서 분할 중첩 없이 수행되었으며 사전등록 잠금 및 출처 계보 검증이 잠금 후 clean 커밋(`eedf043`) 생성 여부를 자동 강제한다.
-3. **외적 타당도(External Validity)**: 실물 하드웨어 측정(`H2–H5`)은 `Ryzen 9 6900HX` 및 WSL2 커널 `6.18.33.2`(`ext4` 루트)에서 수집되었다. WSL2 커널에는 네이티브 `btrfs` 모듈과 하드웨어 `perf` PMU 카운터가 부재하므로, Ubuntu 24.04 베어메탈 환경의 `Btrfs` 서브볼륨 $O(1)$ 스왑, `AppArmor` 사용자 네임스페이스 정책, `dTLB-load-misses` 실측은 별도 베어메탈 스크립트(`scripts/run_baremetal_bench.sh`) 범위로 분리되어 있다.
-4. **결론 타당도(Conclusion Validity)**: 모든 일차 주장은 $N = 16$ 쌍별 시드, 비모수 Wilcoxon 검정 및 Holm 다중검정 보정(`p_adj <= 0.001930`), `2,000`회 층화 부트스트랩 95% CI, Cliff's $\delta$ (`|\delta| = 1.0`)를 사용하며 중도 탈락 시드는 `0`건이다.
+### B. 운영 경계 및 타당도 한계 (Operational Boundaries)
 
 ```warning
-title: 통합 커널 실증 범위와 베어메탈 검증의 엄격한 경계
-본 논문의 Rust 6-Crate 통합 테스트(52/52), AVX2/Slab 실측(H2), 160,000-사이클 소크(H5), WSL2 Linux 6.18.33.2 시스템콜 및 SIGKILL WAL 복구는 실측 완료 항목이다. 반면 Ubuntu 24.04 GA 베어메탈 디스크에서의 Btrfs O(1) 서브볼륨 스왑(12.5 ms 목표)과 하드웨어 PMU(dTLB-load-misses) 실측은 실기 부팅이 필요한 별도 베어메탈 검증 범위로 명시한다.
+title: 실측 해석 규약 (M=1 대 SPEC) 및 베어메탈 대 WSL2 운영 경계
+1) DAEHAN v3.6.0의 M=1 단일 토큰 속도(평균 44.50 tok/s, 최대 47.74 tok/s)는 8배 확장된 32K Planar RHT_INT8 문맥과 Q24.40 0-ULP 결정론이 상시 활성화된 기준선이며, 106.61–124.86 tok/s는 온라인 비용비 투기(M ∈ {1,2,4}) + 16K PromptLookup + 1L MTP가 작동하는 멀티턴 에이전트 구간의 100% 무손실 그리디 등가 실측치다. 두 수치는 별도 디코드 경로이므로 항상 분리 해석해야 한다.
+2) 티어드 O_DIRECT 해마의 원시 NVMe 파티션·Btrfs FS_NOCOW_FL 검증, 2단계 GPU 수면(P8/DeepSleep), 및 물리 evdev 0.190 ms 선점은 Ubuntu 24.04.5+ 베어메탈 커널에 의존한다. WSL2 등 가상화 커널에서는 물리 PMU·원시 파티션·FS_NOCOW_FL이 제한되므로, DAEHAN은 해마를 VolatileRamOnly로, 디스플레이를 Headless []로 Fail-Closed 폴백하여 데이터 손상과 블라인드 조작을 방지한다.
 ```
 
----
+아울러 본 아키텍처는 단일 사용자 로컬 워크스테이션의 데스크톱 공존과 자율 에이전트 주권에 초점을 맞추었으므로, 수백 명 동시 접속을 처리하는 다중 노드 데이터센터 연속 배칭(Continuous Batching)은 명시적 비목표(Non-Goal)로 둔다. 또한 `DHSLEEP1` 수면 통합은 기존 KV/`DeltaNet` 드리프트 `0.0`을 지키기 위해 `Layer-39` 잔차 경로로 범위를 한정하므로, 기반 사전학습 지식 자체를 전면 재훈련하는 용도가 아닌 운영 에피소드·오류 회피 적응에 적합하다.
 
-## IX. 관련 연구 및 결론 (Related Work & Conclusion)
+### C. 결 론 (Conclusion)
 
-표 V는 최근 보고된 AI 에이전트 OS 및 엣지 CPU 추론 시스템과 DAEHAN의 아키텍처 차별점을 비교한다. AIOS [1]와 IsolateGPT [2]는 주로 사용자 공간 파이썬 런타임 수준에서 툴 스케줄링과 프로세스 샌드박싱을 다루며 DDR5 `4 KB` 메모리 병목이나 커널 `PSI` 경합을 해결하지 못한다. 반대로 T-MAC [3], PowerInfer [4], LLM in a flash [5], vAttention [6], BitNet.cpp [7], KTransformers [8] 및 llamafile/RamaLama [9], [10]는 추론 속도를 크게 높였으나 OS 트랜잭션 롤백이나 무셸 CFG 격리 계층을 제공하지 않는다.
+본 논문은 GPU 추론 서버와 자유 셸 래퍼의 네 가지 구조적 균열을 넘어, 표준 Ubuntu 24.04.5+ 리눅스 위에서 기존 응용 생태계와 `0%` 정상 상태 오버헤드로 공존하는 **HPE-BrainOS (DAEHAN v3.6.0)** 시스템 아키텍처를 제시하였다. 외부 크레이트 `0`개와 `5/7` `#![forbid(unsafe_code)]`로 구축한 4계층 `7-Crate` 단방향 DAG와 3-평면 에어갭 토폴로지는 네트워크 인그레스(`daehanctl`), `0 std::net` 이종 추론·항상성·기억(`daehand`), 그리고 무셸 척수 반사 게이트(`daehan-gated`)를 명확한 신뢰·시간 척도 경계로 분리한다.
 
-최근 제안된 `Sandlock` [11]과 `Yan` [12]은 `Landlock` 및 CoW 트랜잭션을 활용한 롤백을 제시하였고 `ActPlane` [13]은 eBPF 정책 엔진을, `AgentsOS` [14]는 Rust 베어메탈 커널을 제안하였다. 그러나 `Sandlock`과 `Yan`은 `VRAM = 0` 추론 엔진(2 MB Slab + `1.58b` LUT + PSI `10 ms` 양보)과의 공동 설계가 부재하며 `ActPlane`은 전체 시스템 콜 경로에 `1.9–8.4%` 오버헤드를 부과하고 `AgentsOS`는 기존 리눅스 앱과 호환되지 않는다. **DAEHAN**만이 표준 리눅스 커널 위에서 기존 응용프로그램과 `100%` 공존하면서도, `AVX2 1.58-bit LUT`, `2 MB` 정렬 Slab, `10 ms` PSI 폐루프, 무-unsafe CFG/Taint/2단계 WAL 게이트를 단일 런타임으로 통합한다.
-
-<!-- table: 표 V. 기존 AI 에이전트 OS, 경량 추론 엔진 및 트랜잭션 샌드박스 대비 DAEHAN 포지셔닝 비교 | span=all -->
-| 시스템 | 계층 범위 | `1.58b LUT` + `2MB Slab` | `<=50 ms PSI` 전경 양보 | `Zero-Shell CFG` + `Taint` | `2-Phase WAL` / 롤백 | 기존 Linux 앱 공존 |
-|---|---|---:|---:|---:|---:|---|
-| **AIOS** (COLM '25) [1] | User Python | 미지원 | 미지원 | 미지원 | 미지원 | 공존 |
-| **IsolateGPT** (NDSS '25) [2] | Hub-Spoke 격리 | 미지원 | 미지원 | 부분 격리 | 미지원 | 공존 |
-| **T-MAC / BitNet.cpp** ('25) [3], [7] | CPU LUT 추론 | LUT 지원 (OS Slab 없음) | 미지원 | 해당 없음 | 해당 없음 | 공존 |
-| **KTransformers** (SOSP '25) [8] | MoE 이종 추론 | Q4 하이브리드 | 미지원 | 해당 없음 | 해당 없음 | 공존 |
-| **Sandlock** (arXiv '26) [11] | `Landlock`+`unotify` | 미지원 | 미지원 | 정책 후크 | CoW `~5 ms` | 일반 앱 가능 |
-| **ActPlane** (arXiv '26) [13] | 커널 eBPF 정책 | 미지원 | 미지원 | eBPF 인가 | 미지원 | `1.9–8.4%` 부하 |
-| **AgentsOS** (arXiv '26) [14] | 베어메탈 Rust OS | 미지원 | 자체 스케줄 | 자체 IPC | 자체 커널 | **단절 (비호환)** |
-| **DAEHAN (제안)** | **L0–L5 이중 데몬** | **통합 (`163.5 GOPS`)** | **`25 ms` 수렴 (`8.41x`)** | **`100%` 무셸 CFG** | **2단계 WAL (`242 ms`)** | **100% 무간섭 (`0%`)** |
-
-결론적으로 본 논문은 외장 GPU 없는 일반 PC 환경에서도 AI 에이전트가 빠르고 안전하게 장기 상주할 수 있음을 수학적 명제와 무의존성 Rust 6-Crate·Linux 커널 실증으로 입증하였다. 전체 코드, 사전등록 프로토콜(`5cbabea25a8c`), 6종 원시 JSONL 산출물 및 32-벡터 등가성 검증 스위트는 모두 결정론적으로 재현 가능하다.
+단일 통합 `W4` `UnifiedComposableEngine`은 `Planar RHT_INT8` `32K` KV(`1.0156 B/dim`, `-74.6%`), `Q24.40` `0`-ULP 교차 계층 결정론, `0`-Spill(`<= 128`-reg) Fused PTX, 온라인 비용비 `M ∈ {1,2,4}` 투기, `10 ms` Lyapunov 내분비 제어, `64 MiB` 탄력 VRAM 반납, 2단계 GPU 수면, 티어드 `O_DIRECT` 해마, `DHSLEEP1` Layer-39 무드리프트 수면 통합, `0.190 ms` `evdev` 인간 선점 및 `20.6–31.0 ms` 2단계 `TxJournal` WAL을 하나의 폐루프로 통합하였다. 동등 하드웨어 실기 검증은 `8배` 긴 `32K` 문맥과 엄격한 보안·결정론 계약 하에서도 `106.61–124.86 tok/s` 무손실 투기, `682.4 ms`(`8.33x`) 웜 TTFT, `66.4%` 유휴 여유 VRAM(`8.98 GiB` 회수 후) 및 `-27.0%`에서 `-38.6%`에 달하는 피크 호스트 RSS 절감이 동시에 달성 가능함을 입증하였다.
 
 ## 참고문헌 (References)
 
@@ -322,26 +684,38 @@ title: 통합 커널 실증 범위와 베어메탈 검증의 엄격한 경계
 
 [2] Y. Wu, F. Roesner, T. Kohno, N. Zhang, and U. Iqbal, "IsolateGPT: An Execution Isolation Architecture for LLM-Based Agentic Systems," in *Proc. Network and Distributed System Security Symp. (NDSS)*, 2025. (arXiv:2403.04960)
 
-[3] J. Wei et al., "T-MAC: CPU Renaissance via Table Lookup for Low-Bit LLM Deployment on Edge," in *Proc. ACM EuroSys*, 2025. (arXiv:2407.00088)
+[3] H. Chen et al., "KTransformers: Unleashing the Full Potential of CPU/GPU Hybrid Inference for MoE Models," in *Proc. ACM SOSP*, 2025. doi:10.1145/3731569.3764843
 
-[4] Y. Song, Z. Mi, H. Xie, and H. Chen, "PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU," in *Proc. ACM SOSP*, 2024. (arXiv:2312.12456)
+[4] G. Gerganov et al., "llama.cpp & ik_llama.cpp: LLM Inference in C/C++ with Hybrid CPU/GPU Offloading," 2023–2026. [Online]. Available: https://github.com/ggml-org/llama.cpp
 
-[5] K. Alizadeh et al., "LLM in a flash: Efficient Large Language Model Inference with Limited Memory," in *Proc. ACL*, 2024. (arXiv:2312.11514)
+[5] Y. Leviathan, M. Kalman, and Y. Matias, "Fast Inference from Transformers via Speculative Decoding," in *Proc. ICML*, pp. 19274–19286, 2023. (arXiv:2211.17192)
 
-[6] R. Prabhu, A. Nayak, J. Mohan, R. Ramjee, and A. Panwar, "vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention," in *Proc. ACM ASPLOS*, 2025. (arXiv:2405.04437)
+[6] C. Wang and Y. Zheng, "Sandlock: Confining AI Agent Code with Unprivileged Linux Primitives," *ASPLOS Agentic OS Workshop*, 2026. (arXiv:2605.26298)
 
-[7] J. Wang et al., "Bitnet.cpp: Efficient Edge Inference for Ternary LLMs," in *Proc. ACL (Vol. 1: Long Papers)*, pp. 9305–9322, 2025. (arXiv:2502.11880)
+[7] S. Yang et al., "Gated Delta Networks: Improving Mamba2 with Delta Rule," in *Proc. ICLR*, 2025. (arXiv:2412.06464)
 
-[8] H. Chen et al., "KTransformers: Unleashing the Full Potential of CPU/GPU Hybrid Inference for MoE Models," in *Proc. ACM SOSP*, 2025. doi:10.1145/3731569.3764843
+[8] A. Tseng, J. Chee, Q. Sun, V. Kuleshov, and C. De Sa, "QuIP#: Even Better LLM Quantization with Hadamard Incoherence and Lattice Codebooks," in *Proc. ICML*, 2024. (arXiv:2402.04396)
 
-[9] J. Tunney and Mozilla.ai, "llamafile: Distribute and Run LLMs with a Single File," 2023. [Online]. Available: https://github.com/mozilla-ai/llamafile
+[9] Z. Liu et al., "SpinQuant: LLM Quantization with Learned Rotations," in *Proc. ICLR*, 2025. (arXiv:2405.16406)
 
-[10] D. Walsh, E. Curtin, and Red Hat Containers, "RamaLama: Make Working with AI Boring via OCI Containers," 2024. [Online]. Available: https://github.com/containers/ramalama
+[10] Y. Song, Z. Mi, H. Xie, and H. Chen, "PowerInfer: Fast Large Language Model Serving with a Consumer-grade GPU," in *Proc. ACM SOSP*, 2024. (arXiv:2312.12456)
 
-[11] C. Wang and Y. Zheng, "Sandlock: Confining AI Agent Code with Unprivileged Linux Primitives," *ASPLOS Agentic OS Workshop*, 2026. (arXiv:2605.26298)
+[11] Z. Xue et al., "PowerInfer-2: Fast Large Language Model Inference on a Smartphone," in *Proc. ACM MobiCom*, 2025. (arXiv:2406.06282)
 
-[12] B. Yan, "Fault-Tolerant Sandboxing for AI Coding Agents: A Transactional Approach to Safe Autonomous Execution," arXiv:2512.12806, 2025.
+[12] K. Alizadeh et al., "LLM in a flash: Efficient Large Language Model Inference with Limited Memory," in *Proc. ACL*, 2024. (arXiv:2312.11514)
 
-[13] Y. Zheng et al., "ActPlane: Programmable OS-Level Policy Enforcement for Agent Harnesses," arXiv:2606.25189, 2026.
+[13] J. Wei et al., "T-MAC: CPU Renaissance via Table Lookup for Low-Bit LLM Deployment on Edge," in *Proc. ACM EuroSys*, 2025. (arXiv:2407.00088)
 
-[14] H. Qu, W. Zhang, Y. Zhou, L. Li, and S. Ma, "AgentsOS: A Bare-Metal Rust OS Kernel for Multi-Agent Systems," arXiv:2612.15688, 2026.
+[14] W. Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention (vLLM)," in *Proc. ACM SOSP*, 2023. (arXiv:2309.06180)
+
+[15] L. Zheng et al., "SGLang: Efficient Execution of Structured Language Model Programs," in *Proc. NeurIPS*, 2024. (arXiv:2312.07104)
+
+[16] R. Prabhu, A. Nayak, J. Mohan, R. Ramjee, and A. Panwar, "vAttention: Dynamic Memory Management for Serving LLMs without PagedAttention," in *Proc. ACM ASPLOS*, 2025. (arXiv:2405.04437)
+
+[17] Ollama Authors, "Ollama: Local Large Language Model Runtime and Model Packaging," 2023–2026. [Online]. Available: https://github.com/ollama/ollama
+
+[18] B. Yan, "Fault-Tolerant Sandboxing for AI Coding Agents: A Transactional Approach to Safe Autonomous Execution," arXiv:2512.12806, 2025.
+
+[19] Y. Zheng et al., "ActPlane: Programmable OS-Level Policy Enforcement for Agent Harnesses," arXiv:2606.25189, 2026.
+
+[20] H. Qu, W. Zhang, Y. Zhou, L. Li, and S. Ma, "AgentsOS: A Bare-Metal Rust OS Kernel for Multi-Agent Systems," arXiv:2612.15688, 2026.

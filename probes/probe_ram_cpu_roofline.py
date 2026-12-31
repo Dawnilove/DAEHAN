@@ -11,18 +11,23 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import random
-import struct
+import sys
+from pathlib import Path
 from typing import Any
+
+_INVARIANT_ENV = os.environ.get("DAEHAN_INVARIANT_SCRIPTS", "").strip()
+SCRIPTS_DIR = Path(_INVARIANT_ENV) if _INVARIANT_ENV else None
+HAS_FORGE = bool(SCRIPTS_DIR and SCRIPTS_DIR.is_dir())
+if HAS_FORGE and SCRIPTS_DIR is not None and str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+    import check_invariants  # type: ignore
+    import probe_gate  # type: ignore
 
 N_SEEDS = 16
 STEPS_PER_SEED = 48
 L3_BANDWIDTH_GBS = 650.0
-
-
-def quantize_float32(val: float) -> float:
-    """Round a Python float to IEEE-754 binary32 precision."""
-    return struct.unpack("<f", struct.pack("<f", float(val)))[0]
 
 
 def page_read_fraction(active_prob: float, rows_per_page: float, cluster_cohesion: float) -> float:
@@ -60,7 +65,7 @@ def evaluate_engine_trace(
     os_ipc_ms: float,
     quantize_f32: bool = False,
 ) -> float:
-    q = quantize_float32 if quantize_f32 else (lambda v: float(v))
+    q = (probe_gate.quantize_float32 if (quantize_f32 and HAS_FORGE) else (lambda v: float(v)))
     total_weight_gb = q((total_params * bits_per_weight / 8.0) / 1e9)
     l3_resident_gb = q(0.032 if spec_mode != "none" else 0.016)
 

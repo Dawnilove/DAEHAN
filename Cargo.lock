@@ -3,59 +3,59 @@
 version = 4
 
 [[package]]
-name = "daehan-contract"
+name = "saebyeok-contract"
 version = "0.3.1"
 
 [[package]]
-name = "daehan-core"
+name = "saebyeok-core"
 version = "0.3.1"
 dependencies = [
- "daehan-contract",
+ "saebyeok-contract",
 ]
 
 [[package]]
-name = "daehan-cortex-gpu"
+name = "saebyeok-cortex-gpu"
 version = "0.3.1"
 dependencies = [
- "daehan-contract",
- "daehan-core",
+ "saebyeok-contract",
+ "saebyeok-core",
 ]
 
 [[package]]
-name = "daehan-gate"
+name = "saebyeok-gate"
 version = "0.3.1"
 dependencies = [
- "daehan-contract",
- "daehan-core",
+ "saebyeok-contract",
+ "saebyeok-core",
 ]
 
 [[package]]
-name = "daehan-slab"
+name = "saebyeok-slab"
 version = "0.3.1"
 dependencies = [
- "daehan-contract",
- "daehan-core",
+ "saebyeok-contract",
+ "saebyeok-core",
 ]
 
 [[package]]
-name = "daehanctl"
+name = "saebyeokctl"
 version = "0.3.1"
 dependencies = [
- "daehan-contract",
- "daehan-core",
- "daehan-cortex-gpu",
- "daehan-gate",
- "daehan-slab",
- "daehand",
+ "saebyeok-contract",
+ "saebyeok-core",
+ "saebyeok-cortex-gpu",
+ "saebyeok-gate",
+ "saebyeok-slab",
+ "saebyeokd",
 ]
 
 [[package]]
-name = "daehand"
+name = "saebyeokd"
 version = "0.3.1"
 dependencies = [
- "daehan-contract",
- "daehan-core",
- "daehan-cortex-gpu",
- "daehan-gate",
- "daehan-slab",
+ "saebyeok-contract",
+ "saebyeok-core",
+ "saebyeok-cortex-gpu",
+ "saebyeok-gate",
+ "saebyeok-slab",
 ]

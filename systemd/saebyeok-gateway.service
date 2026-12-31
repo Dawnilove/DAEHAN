@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Required Notice: Copyright (c) 2026 BlackBuddle (https://github.com/BlackBuddle/DAEHAN)
+[Unit]
+Description=SAEBYEOK Remote Security Inference Gateway (127.0.0.1:18080, E-Core Isolated)
+Requires=saebyeok-gated.service saebyeokd.service
+PartOf=saebyeokd.service
+After=network-online.target saebyeok-gated.service saebyeokd.service
+StartLimitBurst=5
+StartLimitIntervalSec=60
+
+[Service]
+# Type=notify: saebyeokctl serve-openai emits READY=1, WATCHDOG=1, and STOPPING=1 via sd_notify
+Type=notify
+User=saebyeok
+Group=saebyeok
+SupplementaryGroups=saebyeok-ipc saebyeok-ros
+WorkingDirectory=/var/lib/saebyeok/gateway
+Environment="SAEBYEOK_TOKEN_STORE=/var/lib/saebyeok/gateway/auth/tokens.json"
+Environment="SAEBYEOK_MODELS_TOML=/etc/saebyeok/models.toml"
+Environment="SAEBYEOK_HEALTH_HMAC_KEY=/var/lib/saebyeok/gateway/auth/health_hmac.key"
+EnvironmentFile=-/etc/saebyeok/saebyeok-gateway.env
+
+# E-Core isolation (16-23) & middle OOM tier (-200 saebyeok-gated < +100 gateway < +300 saebyeokd)
+CPUAffinity=16-23
+OOMScoreAdjust=100
+MemorySwapMax=0
+TimeoutStartSec=30s
+TimeoutStopSec=15s
+WatchdogSec=15s
+LimitNOFILE=65536
+LimitMEMLOCK=infinity
+
+RuntimeDirectory=saebyeok-gateway
+RuntimeDirectoryMode=0700
+StateDirectory=saebyeok/gateway saebyeok/gateway/auth
+StateDirectoryMode=0700
+ConfigurationDirectory=saebyeok
+ConfigurationDirectoryMode=0755
+
+ExecStart=/opt/saebyeok/bin/saebyeokctl serve-openai --bind 127.0.0.1:18080 --ipc-ring %t/saebyeok/ipc.ring --gate-sock %t/saebyeok-gate/agent.sock --token-store ${SAEBYEOK_TOKEN_STORE} --models-toml ${SAEBYEOK_MODELS_TOML} --health-hmac-key ${SAEBYEOK_HEALTH_HMAC_KEY}
+
+Restart=on-failure
+RestartSec=2s
+
+# Loopback-only kernel network confinement & systemd sandboxing
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/saebyeok /etc/saebyeok -%t/saebyeok-ros2
+ReadWritePaths=/var/lib/saebyeok/gateway %t/saebyeok
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

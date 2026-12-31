@@ -1,0 +1,29 @@
+[package]
+name = "saebyeokctl"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+desktop-motor = [
+    "saebyeok-contract/desktop-motor",
+    "saebyeok-core/desktop-motor",
+    "saebyeok-gate/desktop-motor",
+]
+
+[[test]]
+name = "solace_bridge_e2"
+required-features = ["desktop-motor"]
+
+[dependencies]
+saebyeok-contract = { path = "../saebyeok-contract" }
+saebyeok-core = { path = "../saebyeok-core" }
+saebyeok-slab = { path = "../saebyeok-slab" }
+saebyeok-cortex-gpu = { path = "../saebyeok-cortex-gpu" }
+saebyeok-gate = { path = "../saebyeok-gate" }
+saebyeokd = { path = "../saebyeokd" }
+
+[lints]
+workspace = true

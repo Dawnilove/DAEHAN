@@ -1,7 +1,28 @@
+# Local AI agent instructions & session handoff notes (never push)
+GEMINI.md
+CLAUDE.md
+AGENTS.md
+.claude/
+.gemini/
+HANDOFF.md
+HANDOFF.compact.md
+PLAN.md
+ROADMAP.md
+docs/결정_기록.md
+docs/함정_기록.md
+docs/audits/
+docs/reviews/
+docs/design_input/
+docs/specs/
+experiments/
+openspec/
+
 # Secrets & environment
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 # Python / Rust / C++ / Temp
 __pycache__/

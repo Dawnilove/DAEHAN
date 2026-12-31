@@ -1,8 +1,0 @@
-[Plymouth Theme]
-Name=DAEHAN-Najeon
-Description=HPE-BrainOS DAEHAN v3.6.0 Obsidian Lacquer and Jade Najeon boot theme
-ModuleName=script
-
-[script]
-ImageDir=/usr/share/plymouth/themes/daehan-najeon
-ScriptFile=/usr/share/plymouth/themes/daehan-najeon/daehan-najeon.script

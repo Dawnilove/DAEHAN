@@ -1,0 +1,13 @@
+[package]
+name = "saebyeok-cortex-gpu"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[dependencies]
+saebyeok-contract = { path = "../saebyeok-contract" }
+saebyeok-core = { path = "../saebyeok-core" }
+
+[lints.rust]
+unsafe_code = "deny"

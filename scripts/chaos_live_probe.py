@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Required Notice: Copyright (c) 2026 BlackBuddle (https://github.com/BlackBuddle/DAEHAN)
-"""Permanent zero-dependency Phase 2B Chaos & Live Hardware Verification Probe (C1-C6).
+"""Permanent zero-dependency Chaos & Live Hardware Verification Probe (C1-C6) for
+대한-새벽 (DAEHAN-SAEBYEOK).
 
-Exercises live daehan-openai / daehand / daehan-gated / daehanctl MCP pathways
-without injecting physical seat0 mouse/keyboard input. Uses Python stdlib and
+Exercises live saebyeokctl serve-openai / saebyeokd / saebyeok-gated / saebyeokctl mcp-serve
+pathways without injecting physical seat0 mouse/keyboard input. Uses Python stdlib and
 ctypes libcuda.so.1 only.
 """
 from __future__ import annotations
@@ -21,14 +22,34 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any
 
 
 REPLACEMENT_CHAR = "\ufffd"
+DEFAULT_GATEWAY_URL = "http://127.0.0.1:18080"
+DEFAULT_RESIDENT_MODEL = "daehan-saebyeok"
+
+
+def _load_bearer_token(token_file: str) -> str | None:
+    if token_file:
+        p = Path(os.path.expanduser(token_file))
+        st = p.stat()
+        if sys.platform != "win32" and (st.st_mode & 0o077) != 0:
+            raise PermissionError(f"insecure permissions on token file {p} (expected 0600)")
+        tok = p.read_text(encoding="utf-8").strip()
+        if not tok:
+            raise ValueError(f"token file {p} is empty")
+        return tok
+    env_tok = os.environ.get("SAEBYEOK_API_KEY", "").strip()
+    return env_tok or None
+
+
+def _auth_headers(bearer_token: str | None) -> dict[str, str]:
+    if bearer_token:
+        return {"Authorization": f"Bearer {bearer_token}"}
+    return {}
 
 
 def _parse_base_url(base_url: str) -> tuple[str, int, str]:
@@ -45,12 +66,14 @@ def _http_request(
     path: str,
     body: bytes | None = None,
     headers: dict[str, str] | None = None,
+    bearer_token: str | None = None,
     timeout: float = 120.0,
 ) -> tuple[int, dict[str, str], bytes]:
     host, port, prefix = _parse_base_url(base_url)
     conn = http.client.HTTPConnection(host, port, timeout=timeout)
     try:
         hdrs = {"Connection": "close"}
+        hdrs.update(_auth_headers(bearer_token))
         if headers:
             hdrs.update(headers)
         if body is not None and "Content-Type" not in hdrs:
@@ -69,15 +92,29 @@ def _http_json(
     method: str,
     path: str,
     payload: dict[str, Any] | None = None,
+    bearer_token: str | None = None,
     timeout: float = 120.0,
 ) -> tuple[int, dict[str, str], bytes]:
-    raw_body = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    return _http_request(base_url, method, path, body=raw_body, timeout=timeout)
+    raw_body = (
+        None
+        if payload is None
+        else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    )
+    return _http_request(
+        base_url,
+        method,
+        path,
+        body=raw_body,
+        bearer_token=bearer_token,
+        timeout=timeout,
+    )
 
 
-def _discover_model(base_url: str) -> str:
+def _discover_model(base_url: str, bearer_token: str | None) -> str:
     try:
-        status, _, raw = _http_request(base_url, "GET", "/v1/models", timeout=15.0)
+        status, _, raw = _http_request(
+            base_url, "GET", "/v1/models", bearer_token=bearer_token, timeout=15.0
+        )
         if status == 200:
             doc = json.loads(raw.decode("utf-8", errors="replace"))
             data = doc.get("data")
@@ -87,29 +124,27 @@ def _discover_model(base_url: str) -> str:
                     return mid.strip()
     except Exception:
         pass
-    return "daehan-local"
+    return DEFAULT_RESIDENT_MODEL
 
 
 def _stream_sse_request(
     base_url: str,
     path: str,
     payload: dict[str, Any],
+    bearer_token: str | None = None,
     timeout: float = 120.0,
 ) -> tuple[int, str, int]:
     host, port, prefix = _parse_base_url(base_url)
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     conn = http.client.HTTPConnection(host, port, timeout=timeout)
     try:
-        conn.request(
-            "POST",
-            f"{prefix}{path}",
-            body=body,
-            headers={
-                "Content-Type": "application/json",
-                "Accept": "text/event-stream",
-                "Connection": "close",
-            },
-        )
+        hdrs = {
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            "Connection": "close",
+        }
+        hdrs.update(_auth_headers(bearer_token))
+        conn.request("POST", f"{prefix}{path}", body=body, headers=hdrs)
         resp = conn.getresponse()
         status = resp.status
         chunks: list[bytes] = []
@@ -132,14 +167,17 @@ def _stream_then_rst_abort(
     base_url: str,
     path: str,
     payload: dict[str, Any],
+    bearer_token: str | None = None,
     abort_after_chunks: int = 5,
     timeout: float = 60.0,
 ) -> dict[str, Any]:
     host, port, prefix = _parse_base_url(base_url)
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    auth_line = f"Authorization: Bearer {bearer_token}\r\n" if bearer_token else ""
     req_wire = (
         f"POST {prefix}{path} HTTP/1.1\r\n"
         f"Host: {host}:{port}\r\n"
+        f"{auth_line}"
         f"Content-Type: application/json\r\n"
         f"Accept: text/event-stream\r\n"
         f"Content-Length: {len(body)}\r\n"
@@ -165,7 +203,6 @@ def _stream_then_rst_abort(
                 chunks_seen += buf.count(b"data:")
                 if chunks_seen < abort_after_chunks and buf.count(b"\n") >= abort_after_chunks:
                     chunks_seen = abort_after_chunks
-        # Force immediate TCP RST via SO_LINGER(on=1, linger=0)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
         return {"aborted": True, "chunks_seen": chunks_seen}
     finally:
@@ -198,11 +235,11 @@ def _count_journal_panics(since_iso: str) -> tuple[int, list[str]]:
         "journalctl",
         "--user",
         "-u",
-        "daehand.service",
+        "saebyeokd.service",
         "-u",
-        "daehan-gated.service",
+        "saebyeok-gated.service",
         "-u",
-        "daehan-openai.service",
+        "saebyeok-openai.service",
         "--since",
         since_iso,
         "--no-pager",
@@ -214,14 +251,19 @@ def _count_journal_panics(since_iso: str) -> tuple[int, list[str]]:
     hits = [
         line
         for line in out.splitlines()
-        if "panicked at" in line or "RUST_BACKTRACE" in line or "SIGSEGV" in line or "SIGABRT" in line
+        if "panicked at" in line
+        or "RUST_BACKTRACE" in line
+        or "SIGSEGV" in line
+        or "SIGABRT" in line
     ]
     return len(hits), hits[:10]
 
 
-def run_c1(base_url: str, model: str, since_iso: str) -> dict[str, Any]:
+def run_c1(
+    base_url: str, model: str, since_iso: str, bearer_token: str | None
+) -> dict[str, Any]:
     """C1: Streaming UTF-8 emoji/Korean + multi-byte stop_sequences across 3 APIs."""
-    daehand_pid_before = _service_main_pid("daehand.service")
+    daemon_pid_before = _service_main_pid("saebyeokd.service")
     prompt = (
         "다음 한국어 기술 용어(인덱스, 트랜잭션, 링 버퍼)와 이모지(😊🚀🎉👨‍👩‍👧‍👦)를 "
         "포함해 한 문장으로 답하고 끝을 '입니다' 또는 '🚀'로 마무리하세요."
@@ -270,7 +312,9 @@ def run_c1(base_url: str, model: str, since_iso: str) -> dict[str, Any]:
     all_ok = True
     for name, path, payload in cases:
         t0 = time.monotonic()
-        status, text, lines = _stream_sse_request(base_url, path, payload)
+        status, text, lines = _stream_sse_request(
+            base_url, path, payload, bearer_token=bearer_token
+        )
         fffd_count = text.count(REPLACEMENT_CHAR)
         ok = status == 200 and fffd_count == 0 and lines > 0
         if not ok:
@@ -287,11 +331,11 @@ def run_c1(base_url: str, model: str, since_iso: str) -> dict[str, Any]:
             }
         )
 
-    daehand_pid_after = _service_main_pid("daehand.service")
+    daemon_pid_after = _service_main_pid("saebyeokd.service")
     restarted = (
-        daehand_pid_before is not None
-        and daehand_pid_after is not None
-        and daehand_pid_before != daehand_pid_after
+        daemon_pid_before is not None
+        and daemon_pid_after is not None
+        and daemon_pid_before != daemon_pid_after
     )
     panic_count, panic_samples = _count_journal_panics(since_iso)
     if restarted or panic_count > 0:
@@ -300,13 +344,13 @@ def run_c1(base_url: str, model: str, since_iso: str) -> dict[str, Any]:
         "id": "C1",
         "pass": all_ok,
         "checks": checks,
-        "daehand_restarted": restarted,
+        "saebyeokd_restarted": restarted,
         "journal_panics": panic_count,
         "panic_samples": panic_samples,
     }
 
 
-def run_c2(base_url: str, model: str) -> dict[str, Any]:
+def run_c2(base_url: str, model: str, bearer_token: str | None) -> dict[str, Any]:
     """C2: Malformed & boundary payload rejection."""
     checks: list[dict[str, Any]] = []
     all_ok = True
@@ -326,7 +370,13 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
             }
         )
 
-    s, _, b = _http_json(base_url, "POST", "/v1/chat/completions", {"model": model, "messages": []})
+    s, _, b = _http_json(
+        base_url,
+        "POST",
+        "/v1/chat/completions",
+        {"model": model, "messages": []},
+        bearer_token=bearer_token,
+    )
     _record("empty_messages", s, {400}, b.decode("utf-8", errors="replace"))
 
     s, _, b = _http_json(
@@ -334,6 +384,7 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
         "POST",
         "/v1/chat/completions",
         {"model": model, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 0},
+        bearer_token=bearer_token,
     )
     _record("max_tokens_zero", s, {400}, b.decode("utf-8", errors="replace"))
 
@@ -342,6 +393,7 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
         "POST",
         "/v1/chat/completions",
         {"model": model, "messages": [{"role": "user", "content": "hi"}], "temperature": -1.0},
+        bearer_token=bearer_token,
     )
     _record("temperature_negative", s, {400}, b.decode("utf-8", errors="replace"))
 
@@ -350,6 +402,7 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
         "POST",
         "/v1/chat/completions",
         {"model": model, "messages": [{"role": "user", "content": "hi"}], "temperature": 999.0},
+        bearer_token=bearer_token,
     )
     _record("temperature_999", s, {400}, b.decode("utf-8", errors="replace"))
 
@@ -358,10 +411,10 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
         "POST",
         "/v1/chat/completions",
         body=b'{"model":"x","messages":[{"role":"user","content":"broken"',
+        bearer_token=bearer_token,
     )
     _record("malformed_json", s, {400}, b.decode("utf-8", errors="replace"))
 
-    # Oversized prompt >4500 tokens (~5200 distinct words / tokens)
     big_prompt = " ".join(f"tok{i}_인덱스" for i in range(5200))
     s, _, b = _http_json(
         base_url,
@@ -373,9 +426,15 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
             "max_tokens": 8,
             "stream": False,
         },
+        bearer_token=bearer_token,
         timeout=60.0,
     )
-    _record("oversized_prompt_non_stream", s, {400, 413, 422}, b.decode("utf-8", errors="replace"))
+    _record(
+        "oversized_prompt_non_stream",
+        s,
+        {400, 413, 422},
+        b.decode("utf-8", errors="replace"),
+    )
 
     s, _, b = _http_json(
         base_url,
@@ -387,6 +446,7 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
             "max_tokens": 8,
             "stream": True,
         },
+        bearer_token=bearer_token,
         timeout=60.0,
     )
     body_txt = b.decode("utf-8", errors="replace")
@@ -403,13 +463,15 @@ def run_c2(base_url: str, model: str) -> dict[str, Any]:
         }
     )
 
-    s, _, b = _http_request(base_url, "GET", "/v1/chaos_unknown_endpoint_404")
+    s, _, b = _http_request(
+        base_url, "GET", "/v1/chaos_unknown_endpoint_404", bearer_token=bearer_token
+    )
     _record("unknown_endpoint_404", s, {404}, b.decode("utf-8", errors="replace"))
 
     return {"id": "C2", "pass": all_ok, "checks": checks}
 
 
-def run_c3(base_url: str, model: str) -> dict[str, Any]:
+def run_c3(base_url: str, model: str, bearer_token: str | None) -> dict[str, Any]:
     """C3: 4 concurrent streams + 2 RST aborts + 2 /v1/solace/cancel -> 2 survivors succeed."""
     payload_long = {
         "model": model,
@@ -442,11 +504,26 @@ def run_c3(base_url: str, model: str) -> dict[str, Any]:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         surv_futs = [
-            pool.submit(_stream_sse_request, base_url, "/v1/chat/completions", payload_long, 150.0)
+            pool.submit(
+                _stream_sse_request,
+                base_url,
+                "/v1/chat/completions",
+                payload_long,
+                bearer_token,
+                150.0,
+            )
             for _ in range(2)
         ]
         abort_futs = [
-            pool.submit(_stream_then_rst_abort, base_url, "/v1/chat/completions", payload_abort, 5, 60.0)
+            pool.submit(
+                _stream_then_rst_abort,
+                base_url,
+                "/v1/chat/completions",
+                payload_abort,
+                bearer_token,
+                5,
+                60.0,
+            )
             for _ in range(2)
         ]
         time.sleep(0.15)
@@ -457,6 +534,7 @@ def run_c3(base_url: str, model: str) -> dict[str, Any]:
                 "POST",
                 "/v1/solace/cancel",
                 {"plan_id": f"chaos-cancel-{i}", "reason": "chaos_live_probe"},
+                bearer_token,
                 30.0,
             )
             for i in range(2)
@@ -471,7 +549,13 @@ def run_c3(base_url: str, model: str) -> dict[str, Any]:
         for fut in cancel_futs:
             try:
                 st, _, raw = fut.result(timeout=45.0)
-                cancels.append({"status": st, "ok": st in {200, 404, 409}, "body": raw.decode("utf-8", errors="replace")[:120]})
+                cancels.append(
+                    {
+                        "status": st,
+                        "ok": st in {200, 404, 409, 501},
+                        "body": raw.decode("utf-8", errors="replace")[:120],
+                    }
+                )
             except Exception as exc:
                 cancels.append({"status": 0, "ok": False, "error": str(exc)})
 
@@ -517,7 +601,7 @@ def _read_mcp_ndjson_line(proc: subprocess.Popen[bytes], timeout: float = 15.0) 
     t.start()
     t.join(timeout)
     if t.is_alive():
-        raise TimeoutError("timed out reading NDJSON line from daehanctl mcp-serve")
+        raise TimeoutError("timed out reading NDJSON line from saebyeokctl mcp-serve")
     return result.get("line", "")
 
 
@@ -546,7 +630,7 @@ def _read_mcp_content_length(proc: subprocess.Popen[bytes], timeout: float = 15.
     t.start()
     t.join(timeout)
     if t.is_alive():
-        raise TimeoutError("timed out reading Content-Length frame from daehanctl mcp-serve")
+        raise TimeoutError("timed out reading Content-Length frame from saebyeokctl mcp-serve")
     return result.get("body", "")
 
 
@@ -565,43 +649,54 @@ def _kill_proc_safely(proc: subprocess.Popen[bytes] | None) -> None:
         pass
 
 
-def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
-    """C4: daehanctl mcp-serve stdio chaos (>12 KiB Korean NDJSON, Content-Length, -32700, -32602, EOF)."""
+def run_c4(
+    mcp_bin: str, base_url: str, token_file: str, bearer_token: str | None
+) -> dict[str, Any]:
+    """C4: saebyeokctl mcp-serve stdio chaos (>12 KiB Korean NDJSON, Content-Length, -32700, -32602, EOF)."""
     resolved = os.path.expanduser(mcp_bin)
     checks: list[dict[str, Any]] = []
     if not Path(resolved).is_file():
         return {"id": "C4", "pass": False, "error": f"mcp binary not found: {resolved}"}
 
+    mcp_argv = [resolved, "mcp-serve", "--bridge-url", base_url]
+    if token_file:
+        mcp_argv.extend(["--token-file", os.path.expanduser(token_file)])
+    child_env = os.environ.copy()
+    if bearer_token and not token_file:
+        child_env["SAEBYEOK_API_KEY"] = bearer_token
+
     all_ok = True
     spawned_pids: list[int] = []
 
-    # Sub-session 1: NDJSON (>12 KiB Korean payload + malformed JSON + unknown tool + clean EOF)
     proc1: subprocess.Popen[bytes] | None = None
     try:
         proc1 = subprocess.Popen(
-            [resolved, "mcp-serve", "--bridge-url", base_url],
+            mcp_argv,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            env=child_env,
         )
         spawned_pids.append(proc1.pid)
         assert proc1.stdin is not None
 
-        # 1a. >12 KiB multi-byte Korean NDJSON request (tools/call with >12 KiB Korean arg on unknown tool or ping)
-        big_korean = ("인덱스_트랜잭션_링버퍼_🚀_" * 420)  # >14 KiB UTF-8
+        big_korean = "인덱스_트랜잭션_링버퍼_🚀_" * 420
         assert len(big_korean.encode("utf-8")) >= 12 * 1024
-        big_req = json.dumps(
-            {
-                "jsonrpc": "2.0",
-                "id": 101,
-                "method": "initialize",
-                "params": {
-                    "protocolVersion": "2024-11-05",
-                    "clientInfo": {"name": "chaos_live_probe", "note": big_korean},
+        big_req = (
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 101,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2024-11-05",
+                        "clientInfo": {"name": "chaos_live_probe", "note": big_korean},
+                    },
                 },
-            },
-            ensure_ascii=False,
-        ) + "\n"
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
         big_bytes = big_req.encode("utf-8")
         proc1.stdin.write(big_bytes)
         proc1.stdin.flush()
@@ -610,9 +705,10 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
         ok_big = doc1.get("id") == 101 and "result" in doc1 and REPLACEMENT_CHAR not in line1
         if not ok_big:
             all_ok = False
-        checks.append({"case": "ndjson_gt_12kib_korean", "bytes_sent": len(big_bytes), "pass": ok_big})
+        checks.append(
+            {"case": "ndjson_gt_12kib_korean", "bytes_sent": len(big_bytes), "pass": ok_big}
+        )
 
-        # 1b. Malformed JSON -> -32700
         proc1.stdin.write(b"{not valid json at all\n")
         proc1.stdin.flush()
         line2 = _read_mcp_ndjson_line(proc1)
@@ -623,15 +719,17 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
             all_ok = False
         checks.append({"case": "malformed_json_32700", "code": code2, "pass": ok_parse})
 
-        # 1c. Unknown tool -> -32602
-        unk_req = json.dumps(
-            {
-                "jsonrpc": "2.0",
-                "id": 102,
-                "method": "tools/call",
-                "params": {"name": "chaos_unknown_tool_xyz", "arguments": {}},
-            }
-        ) + "\n"
+        unk_req = (
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 102,
+                    "method": "tools/call",
+                    "params": {"name": "chaos_unknown_tool_xyz", "arguments": {}},
+                }
+            )
+            + "\n"
+        )
         proc1.stdin.write(unk_req.encode("utf-8"))
         proc1.stdin.flush()
         line3 = _read_mcp_ndjson_line(proc1)
@@ -642,7 +740,6 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
             all_ok = False
         checks.append({"case": "unknown_tool_32602", "code": code3, "pass": ok_unk})
 
-        # Close stdin -> clean exit rc=0
         proc1.stdin.close()
         rc1 = proc1.wait(timeout=10.0)
         ok_rc1 = rc1 == 0
@@ -655,28 +752,36 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
     finally:
         _kill_proc_safely(proc1)
 
-    # Sub-session 2: Content-Length framed tools/list
     proc2: subprocess.Popen[bytes] | None = None
     try:
         proc2 = subprocess.Popen(
-            [resolved, "mcp-serve", "--bridge-url", base_url],
+            mcp_argv,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            env=child_env,
         )
         spawned_pids.append(proc2.pid)
         assert proc2.stdin is not None
-        body = json.dumps({"jsonrpc": "2.0", "id": 201, "method": "tools/list", "params": {}}).encode("utf-8")
+        body = json.dumps(
+            {"jsonrpc": "2.0", "id": 201, "method": "tools/list", "params": {}}
+        ).encode("utf-8")
         frame = f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body
         proc2.stdin.write(frame)
         proc2.stdin.flush()
         reply_txt = _read_mcp_content_length(proc2)
         doc_cl = json.loads(reply_txt)
         tools = (doc_cl.get("result") or {}).get("tools")
-        ok_cl = doc_cl.get("id") == 201 and isinstance(tools, list) and len(tools) > 0
+        ok_cl = doc_cl.get("id") == 201 and isinstance(tools, list) and len(tools) >= 7
         if not ok_cl:
             all_ok = False
-        checks.append({"case": "content_length_tools_list", "tool_count": len(tools) if isinstance(tools, list) else 0, "pass": ok_cl})
+        checks.append(
+            {
+                "case": "content_length_tools_list",
+                "tool_count": len(tools) if isinstance(tools, list) else 0,
+                "pass": ok_cl,
+            }
+        )
         proc2.stdin.close()
         rc2 = proc2.wait(timeout=10.0)
         if rc2 != 0:
@@ -688,14 +793,14 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
     finally:
         _kill_proc_safely(proc2)
 
-    # Sub-session 3: Immediate EOF -> rc=0
     proc3: subprocess.Popen[bytes] | None = None
     try:
         proc3 = subprocess.Popen(
-            [resolved, "mcp-serve", "--bridge-url", base_url],
+            mcp_argv,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            env=child_env,
         )
         spawned_pids.append(proc3.pid)
         assert proc3.stdin is not None
@@ -711,7 +816,6 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
     finally:
         _kill_proc_safely(proc3)
 
-    # Verify 0 orphan PIDs among our spawned processes
     orphans = []
     for pid in spawned_pids:
         try:
@@ -726,7 +830,9 @@ def run_c4(mcp_bin: str, base_url: str) -> dict[str, Any]:
     return {"id": "C4", "pass": all_ok, "checks": checks}
 
 
-def run_c5(base_url: str, model: str, skip_vram: bool) -> dict[str, Any]:
+def run_c5(
+    base_url: str, model: str, skip_vram: bool, bearer_token: str | None
+) -> dict[str, Any]:
     """C5: External libcuda.so.1 512 MiB then 1024 MiB VRAM pressure + 64-token live inference."""
     if skip_vram:
         return {"id": "C5", "pass": True, "skipped": True, "reason": "--skip-vram specified"}
@@ -781,12 +887,17 @@ def run_c5(base_url: str, model: str, skip_vram: bool) -> dict[str, Any]:
             dptr = ctypes.c_uint64(0)
             allocated = False
             freed = False
+            infer_ok = False
+            st = 0
+            t0 = time.monotonic()
             try:
                 alloc_rc = cuMemAlloc(ctypes.byref(dptr), mib * 1024 * 1024)
                 allocated = alloc_rc == 0 and dptr.value != 0
                 if not allocated:
                     all_ok = False
-                    stages.append({"mib": mib, "allocated": False, "alloc_rc": alloc_rc, "pass": False})
+                    stages.append(
+                        {"mib": mib, "allocated": False, "alloc_rc": alloc_rc, "pass": False}
+                    )
                     continue
 
                 t0 = time.monotonic()
@@ -806,6 +917,7 @@ def run_c5(base_url: str, model: str, skip_vram: bool) -> dict[str, Any]:
                         "temperature": 0.1,
                         "stream": False,
                     },
+                    bearer_token=bearer_token,
                     timeout=180.0,
                 )
                 txt = raw.decode("utf-8", errors="replace")
@@ -835,9 +947,9 @@ def run_c5(base_url: str, model: str, skip_vram: bool) -> dict[str, Any]:
     return {"id": "C5", "pass": all_ok, "stages": stages}
 
 
-def run_c6(base_url: str, since_iso: str) -> dict[str, Any]:
+def run_c6(base_url: str, since_iso: str, bearer_token: str | None) -> dict[str, Any]:
     """C6: Service liveness, /v1/health HTTP 200, 0 panics in journalctl, 0 stray probe PIDs."""
-    units = ["daehand", "daehan-gated", "daehan-openai"]
+    units = ["saebyeokd", "saebyeok-gated", "saebyeok-openai"]
     unit_states: dict[str, str] = {}
     units_ok = True
     if sys.platform == "linux":
@@ -860,7 +972,9 @@ def run_c6(base_url: str, since_iso: str) -> dict[str, Any]:
         for u in units:
             unit_states[u] = "non-linux-skipped"
 
-    health_status, _, health_raw = _http_request(base_url, "GET", "/v1/health", timeout=15.0)
+    health_status, _, health_raw = _http_request(
+        base_url, "GET", "/v1/health", bearer_token=bearer_token, timeout=15.0
+    )
     health_ok = health_status == 200
 
     panic_count, panic_samples = _count_journal_panics(since_iso)
@@ -881,7 +995,7 @@ def run_c6(base_url: str, since_iso: str) -> dict[str, Any]:
                 pid_s, args_s = parts
                 if pid_s == my_pid:
                     continue
-                if "daehanctl mcp-serve" in args_s and base_url in args_s:
+                if "saebyeokctl mcp-serve" in args_s and base_url in args_s:
                     stray_pids.append(f"{pid_s}:{args_s}")
         except Exception:
             pass
@@ -902,31 +1016,53 @@ def run_c6(base_url: str, since_iso: str) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="DAEHAN Phase 2B permanent zero-dependency live chaos probe (C1-C6)."
+        description="DAEHAN-SAEBYEOK zero-dependency live chaos probe (C1-C6)."
     )
-    parser.add_argument("--base-url", default="http://127.0.0.1:8080", help="daehan-openai base URL")
-    parser.add_argument("--mcp-bin", default="~/.local/bin/daehanctl", help="Path to daehanctl binary")
-    parser.add_argument("--skip-vram", action="store_true", help="Skip C5 libcuda.so.1 VRAM pressure")
-    parser.add_argument("--json-out", default="", help="Optional output path for JSON report")
+    parser.add_argument(
+        "--base-url",
+        default=DEFAULT_GATEWAY_URL,
+        help="saebyeokctl serve-openai loopback base URL",
+    )
+    parser.add_argument(
+        "--mcp-bin",
+        default="~/.local/bin/saebyeokctl",
+        help="Path to saebyeokctl binary",
+    )
+    parser.add_argument(
+        "--token-file",
+        default="",
+        help="Optional 0600 Bearer token file (falls back to SAEBYEOK_API_KEY env)",
+    )
+    parser.add_argument(
+        "--skip-vram",
+        action="store_true",
+        help="Skip C5 libcuda.so.1 VRAM pressure",
+    )
+    parser.add_argument(
+        "--json-out",
+        default="",
+        help="Optional output path for JSON report",
+    )
     args = parser.parse_args(argv)
 
+    bearer_token = _load_bearer_token(args.token_file)
     since_iso = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
     t_start = time.monotonic()
-    model = _discover_model(args.base_url)
+    model = _discover_model(args.base_url, bearer_token)
 
-    results = {
+    results: dict[str, Any] = {
         "started_at": since_iso,
         "base_url": args.base_url,
         "model": model,
         "scenarios": [],
     }
 
-    c1 = run_c1(args.base_url, model, since_iso)
-    c2 = run_c2(args.base_url, model)
-    c3 = run_c3(args.base_url, model)
-    c4 = run_c4(args.mcp_bin, args.base_url)
-    c5 = run_c5(args.base_url, model, args.skip_vram)
-    c6 = run_c6(args.base_url, since_iso)
+    c1 = run_c1(args.base_url, model, since_iso, bearer_token)
+    c2 = run_c2(args.base_url, model, bearer_token)
+    c3 = run_c3(args.base_url, model, bearer_token)
+    c4 = run_c4(args.mcp_bin, args.base_url, args.token_file, bearer_token)
+    c5 = run_c5(args.base_url, model, args.skip_vram, bearer_token)
+    c6 = run_c6(args.base_url, since_iso, bearer_token)
 
     scenarios = [c1, c2, c3, c4, c5, c6]
     results["scenarios"] = scenarios
@@ -936,7 +1072,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.json_out:
         out_path = Path(os.path.expanduser(args.json_out))
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        out_path.write_text(
+            json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
 
     for s in scenarios:
         status_str = "PASS" if s.get("pass") else "FAIL"

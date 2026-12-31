@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Saebyeok Robot L3 Vision Contract Server (:8444 /v1/infer, Tier-0 VRAM)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=saebyeok-edge
+Group=saebyeok-edge
+WorkingDirectory=/opt/saebyeok/adapters/saebyeok-edge
+ConfigurationDirectory=saebyeok
+ConfigurationDirectoryMode=0755
+Environment="PYTHONDONTWRITEBYTECODE=1"
+Environment="PYTHONUNBUFFERED=1"
+Environment="PYTHONPATH=/opt/saebyeok/adapters/saebyeok-edge"
+Environment="SAEBYEOK_EDGE_HOST=127.0.0.1"
+Environment="SAEBYEOK_EDGE_PORT=8444"
+Environment="SAEBYEOK_EDGE_MANIFEST=/etc/saebyeok/models/rfdetr_nano_manifest.json"
+Environment="SAEBYEOK_EDGE_BEARER_TOKEN_FILE=/etc/saebyeok/auth/edge_bearer.tok"
+Environment="SAEBYEOK_EDGE_SERVER_TOKEN_FILE=/etc/saebyeok/auth/edge_server.tok"
+Environment="SAEBYEOK_EDGE_SESSION_ID=saebyeok-l3-default"
+EnvironmentFile=-/etc/saebyeok/saebyeok-edge.env
+ExecStart=/usr/bin/python3 -m saebyeok_edge.server --host ${SAEBYEOK_EDGE_HOST} --port 8444 --manifest ${SAEBYEOK_EDGE_MANIFEST}
+
+CPUAffinity=23
+OOMScoreAdjust=-600
+MemorySwapMax=0
+MemoryMax=768M
+LimitMEMLOCK=infinity
+Nice=-10
+
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+
+Restart=on-failure
+RestartSec=1s
+RestartPreventExitStatus=78 79
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/opt/saebyeok/adapters/saebyeok-edge /etc/saebyeok
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

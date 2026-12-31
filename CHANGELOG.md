@@ -1,6 +1,19 @@
 <!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
 # Changelog — HPE-BrainOS (DAEHAN)
 
+## [3.6.0-saebyeok] - 2026-12-31
+
+### Added
+- **`대한-새벽 (DAEHAN-SAEBYEOK)` 5대 원칙 전수 개편 & 멀티모달/에이전트 확장**:
+  - 순수 Safe Rust 무의존성 Baseline DCT JPEG(`SOF0`) 디코더(`crates/saebyeok-core/src/jpeg_codec.rs`) 및 Orca 네이티브 `ACP v1` stdio 에이전트(`saebyeokctl acp`) 내장.
+  - 7-커널 GPU 상주 배치 `27L ViT` PTX(`I8RowScale` DP4A), 온디바이스 GPU `LmHead` LoRA + `HC4` 투기 디코딩, `0 B` 할당 `TopPSamplerScratch`, Slicing-by-8 `CRC32C`, 물리 P-코어 토폴로지 핀닝 및 `AVX-VNNI` 고속 경로 추가.
+  - 독립 `Apache-2.0` ROS 2 · Edge 어댑터 3종(`adapters/saebyeok-ai-gate`, `adapters/saebyeok-edge`, `adapters/saebyeok-ros2-reader`) 및 6-유닛 `systemd` 물리 격리 구성 추가.
+
+### Security & Hardening
+- `saebyeokd` `0 std::net` 컴퓨트 에어갭 강제(`ExternalOpenAiBackend`를 Layer-4 `saebyeokctl`로 격리), `saebyeok-gate` 다중 무언 연결 시 비차단 액터 처리, `< 50 ms` 소켓 단절 추론 취소(`SLOT_OFF_CANCEL_EPOCH`), Pre-Body 5단 HTTP 보안 게이트, C11 `saebyeok_landlock_exec` 단계별 `openat(O_NOFOLLOW)` 및 서브트리 자격증명/심볼릭 링크 전수 차단 + TCP 에어갭(ABI v4+) 적용.
+
+---
+
 ## [3.6.0] - 2026-12-30
 
 ### Added

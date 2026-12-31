@@ -1,7 +1,7 @@
 /*
- * DAEHAN (대한) — Linux Kernel Gate & WAL Crash-Rollback Probe (WSL2 / Bare-Metal)
+ * DAEHAN (대한) — Linux Kernel Gate & WAL Crash-Rollback Probe (E2 WSL2 / Bare-Metal)
  *
- * Strictly executes inside /tmp/daehan_wsl2_gate_<pid> (local Linux ext4/tmpfs; NEVER /mnt/d).
+ * Strictly executes inside /tmp/daehan_wsl2_e2_<pid> (local Linux ext4/tmpfs; NEVER /mnt/d).
  * Verifies:
  *   1. Dynamic Landlock ABI probe (v1..v7, masked <= ABI v4 1<<14) + PR_SET_NO_NEW_PRIVS +
  *      landlock_restrict_self in a forked single-threaded child -> allowed succeeds, protected EACCES.
@@ -9,7 +9,7 @@
  *      rejecting symlink escape with EXDEV/ELOOP, plus st_nlink > 1 hardlink check.
  *   3. Live /proc/pressure/cpu and /proc/pressure/memory (total= microsecond counters).
  *   4. Two-phase WAL (prep -> backup -> open + fsync(dir_fd)) + mid-write SIGKILL + < 1 s rollback
- *      latency measurement across --seeds N, emitting benchmark JSONL trial records (--out).
+ *      latency measurement across --seeds N, emitting /evidence-forge JSONL trial records (--out).
  *
  * Build: gcc -std=c11 -O2 -Wall -Wextra -o /tmp/daehan_linux_kernel_gate_probe probes/linux_kernel_gate_probe.c
  */
@@ -743,7 +743,7 @@ int main(int argc, char **argv) {
     int seeds = 16;
     int n_files = 64;
     const char *out_jsonl = NULL;
-    const char *git_sha = "wsl2_local";
+    const char *git_sha = "wsl2_e2";
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--seeds") == 0 && i + 1 < argc) {
@@ -763,7 +763,7 @@ int main(int argc, char **argv) {
     if (n_files < 2) n_files = 2;
 
     char work_root[256];
-    snprintf(work_root, sizeof(work_root), "/tmp/daehan_wsl2_gate_%ld", (long)getpid());
+    snprintf(work_root, sizeof(work_root), "/tmp/daehan_wsl2_e2_%ld", (long)getpid());
     remove_tree_recursive(work_root);
     if (mkdir(work_root, 0700) != 0) {
         perror("mkdir /tmp work_root");
@@ -802,7 +802,7 @@ int main(int argc, char **argv) {
     char ts[64];
     utc_iso8601_now(ts, sizeof(ts));
     char run_id[96];
-    snprintf(run_id, sizeof(run_id), "daehan_wsl2_gate_%ld", (long)time(NULL));
+    snprintf(run_id, sizeof(run_id), "daehan_wsl2_e2_%ld", (long)time(NULL));
 
     double sum_ms = 0.0;
     double max_ms = 0.0;
@@ -823,7 +823,7 @@ int main(int argc, char **argv) {
             fprintf(
                 jfp,
                 "{\"run_id\":\"%s\",\"arm_id\":\"daehan_linux_kernel_gate\","
-                "\"task_id\":\"wsl2_kernel_gate_wal\",\"seed\":%d,\"stage\":\"wsl2_local\","
+                "\"task_id\":\"wsl2_kernel_gate_wal\",\"seed\":%d,\"stage\":\"e2_wsl2\","
                 "\"metrics\":{\"landlock_abi\":%d,\"landlock_eacces_blocked\":1.0,"
                 "\"openat2_escape_blocked\":1.0,\"psi_cpu_total_us\":%" PRIu64 ","
                 "\"psi_mem_total_us\":%" PRIu64 ",\"sigkill_rollback_ms\":%.6f,"
